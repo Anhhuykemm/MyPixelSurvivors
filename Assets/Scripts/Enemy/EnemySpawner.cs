@@ -129,13 +129,15 @@ public class EnemySpawner : MonoBehaviour
 
     private void SpawnEnemyFromMap(WaveRuntime wave)
     {
-        EnemyDataSO enemyData = wave.config.enemyData;
-        if (enemyData == null || enemyData.enemyPrefab == null) return;
+        if (!currentMap.TryGetEnemySpawnData(wave.config.enemyId, out GameObject prefab, out EnemyRuntimeStats stats))
+        {
+            return;
+        }
 
-        GameObject enemyObj = Instantiate(enemyData.enemyPrefab, RandomSpawnPoint(), transform.rotation);
+        GameObject enemyObj = Instantiate(prefab, RandomSpawnPoint(), transform.rotation);
         if (enemyObj.TryGetComponent(out Enemy enemy))
         {
-            enemy.Init(currentMap.GetRuntimeStats(enemyData));
+            enemy.Init(stats);
         }
 
         wave.spawnedEnemyCount++;

@@ -9,6 +9,9 @@ public class MapDataSO : ScriptableObject
     public string mapId;
     public string mapName;
 
+    [Header("Shared Enemy Database")]
+    public EnemyDatabaseSO enemyDatabase;
+
     [Header("Global Map Multipliers")]
     [Min(0.1f)] public float healthMultiplier = 1f;
     [Min(0.1f)] public float damageMultiplier = 1f;
@@ -19,22 +22,36 @@ public class MapDataSO : ScriptableObject
     public List<WaveConfig> waves = new List<WaveConfig>();
 
     [Header("Optional: Per-Enemy Overrides")]
-    [Tooltip("Ghi đè hệ số nhân riêng cho 1 loại quái trên map này (nếu có).")]
+    [Tooltip("Ghi đè hệ số nhân riêng cho 1 enemyId trên map này (nếu có).")]
     public List<EnemyMapOverride> enemyOverrides = new List<EnemyMapOverride>();
 
     /// <summary>
-    /// Tính toán chỉ số thực tế của quái trên map hiện tại.
+    /// Lấy prefab và chỉ số thực tế của quái theo enemyId trên map hiện tại.
     /// </summary>
-    public EnemyRuntimeStats GetRuntimeStats(EnemyDataSO enemyData)
+    public bool TryGetEnemySpawnData(string enemyId, out GameObject prefab, out EnemyRuntimeStats stats)
     {
+        prefab = null;
+        stats = default;
+
+        if (enemyDatabase == null)
+        {
+            Debug.LogWarning($"[MapDataSO] Map '{name}' chưa được gán EnemyDatabaseSO.");
+            return false;
+        }
+
+        EnemyDefinition enemyDef = enemyDatabase.GetEnemy(enemyId);
+        if (enemyDef == null || enemyDef.enemyPrefab == null) return false;
+
         float hpMult = healthMultiplier;
         float dmgMult = damageMultiplier;
         float spdMult = speedMultiplier;
         float expMult = expMultiplier;
 
+        string targetId = enemyDef.enemyId.Trim();
         for (int i = 0; i < enemyOverrides.Count; i++)
         {
-            if (enemyOverrides[i].enemyData == enemyData)
+            if (!string.IsNullOrWhiteSpace(enemyOverrides[i].enemyId) &&
+                string.Equals(enemyOverrides[i].enemyId.Trim(), targetId, StringComparison.OrdinalIgnoreCase))
             {
                 hpMult = enemyOverrides[i].healthMultiplier;
                 dmgMult = enemyOverrides[i].damageMultiplier;
@@ -44,22 +61,25 @@ public class MapDataSO : ScriptableObject
             }
         }
 
-        return new EnemyRuntimeStats
+        prefab = enemyDef.enemyPrefab;
+        stats = new EnemyRuntimeStats
         {
-            health = enemyData.baseHealth * hpMult,
-            damage = enemyData.baseDamage * dmgMult,
-            moveSpeed = enemyData.baseMoveSpeed * spdMult,
-            experienceToGive = Mathf.RoundToInt(enemyData.baseExperience * expMult),
-            pushTime = enemyData.pushTime,
-            destroyEffect = enemyData.destroyEffect
+            health = enemyDef.baseHealth * hpMult,
+            damage = enemyDef.baseDamage * dmgMult,
+            moveSpeed = enemyDef.baseMoveSpeed * spdMult,
+            experienceToGive = Mathf.RoundToInt(enemyDef.baseExperience * expMult),
+            pushTime = enemyDef.pushTime,
+            destroyEffect = enemyDef.destroyEffect
         };
+        return true;
     }
 }
 
 [Serializable]
 public class WaveConfig
 {
-    public EnemyDataSO enemyData;
+    [Tooltip("Nhập đúng enemyId đã khai báo trong EnemyDatabaseSO (vd: enemy_1, boss_1).")]
+    public string enemyId;
     public float initialSpawnInterval = 1f;
     public int enemiesPerWave = 10;
 }
@@ -67,7 +87,7 @@ public class WaveConfig
 [Serializable]
 public class EnemyMapOverride
 {
-    public EnemyDataSO enemyData;
+    public string enemyId;
     [Min(0.1f)] public float healthMultiplier = 1f;
     [Min(0.1f)] public float damageMultiplier = 1f;
     [Min(0.1f)] public float speedMultiplier = 1f;

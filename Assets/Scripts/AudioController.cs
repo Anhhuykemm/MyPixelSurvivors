@@ -34,14 +34,22 @@ public class AudioController : MonoBehaviour
             return;
         }
         Instance = this;
+    }
 
+    private void Start()
+    {
         ApplyVolume(musicParamName, PlayerPrefs.GetFloat(musicParamName, 1f));
         ApplyVolume(sfxParamName, PlayerPrefs.GetFloat(sfxParamName, 1f));
     }
 
     public void ApplyVolume(string exposedParam, float sliderValue)
     {
-        if (mainMixer == null || string.IsNullOrEmpty(exposedParam)) return;
+        if (mainMixer == null)
+        {
+            Debug.LogWarning("[AudioController] Chưa gán Main Mixer trong Inspector!");
+            return;
+        }
+        if (string.IsNullOrEmpty(exposedParam)) return;
 
         float clamped = Mathf.Clamp(sliderValue, 0.0001f, 1f);
         float dB = Mathf.Log10(clamped) * 20f;

@@ -32,6 +32,10 @@ public class AudioSettingsUI : MonoBehaviour
             {
                 AudioController.Instance.ApplyVolume(paramName, val);
             }
+            else
+            {
+                Debug.LogWarning("[AudioSettingsUI] Không tìm thấy AudioController.Instance trong Scene!");
+            }
 
             if (EventSystem.current != null)
             {

@@ -861,6 +861,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bed64022cc194404b9df75d49aaf7762, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  weaponData: {fileID: 0}
   weaponLevel: 0
   stats:
   - cooldown: 5
@@ -1445,6 +1446,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eabc632d811a5414c9b71d833aca5c0e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  currentMap: {fileID: 11400000, guid: 4472cca532797ea4cac6f77f9a4fe04b, type: 2}
   waves:
   - enemyPrefab: {fileID: 8284610609497238385, guid: 6f7de385455310e4b986757a7606f20c, type: 3}
     spawnTimer: 0
@@ -18424,6 +18426,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2267476039d488c43814c4078acc0f29, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  weaponData: {fileID: 0}
   weaponLevel: 0
   stats:
   - cooldown: 0.9
@@ -63457,6 +63460,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e9b22ac83db741f47b63e0552ae7a64d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  weaponData: {fileID: 0}
   weaponLevel: 0
   stats:
   - cooldown: 5
