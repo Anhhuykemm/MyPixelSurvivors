@@ -22,7 +22,7 @@ MonoBehaviour:
   waves:
   - enemyId: enemy1
     initialSpawnInterval: 1
-    enemiesPerWave: 1
+    enemiesPerWave: 15
   enemyOverrides:
   - enemyId: 
     healthMultiplier: 0
