@@ -81,6 +81,7 @@
     <Compile Include="Assets\Scripts\Utils\AnimatedObjectDestroy.cs" />
     <Compile Include="Assets\Scripts\Weapons\SpinWeaponPrefab.cs" />
     <Compile Include="Assets\Scripts\AudioController.cs" />
+    <Compile Include="Assets\Volumesetting.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\TextMesh Pro\Shaders\TMPro.cginc" />
