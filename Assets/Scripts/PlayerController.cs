@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Cinemachine;
 using UnityEngine;
 
 public class PlayerController : MonoBehaviour
@@ -29,6 +30,9 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float immunityTimer;
 
     public List<int> playerLevels;
+
+    private readonly List<Weapon> weaponCatalog = new List<Weapon>();
+    private bool hasRestoredFromSave;
     
     void Awake(){
         if (Instance != null && Instance != this){
@@ -36,13 +40,41 @@ public class PlayerController : MonoBehaviour
         } else {
             Instance = this;
         }
+        EnsureWeaponCatalog();
     }
 
-    void Start(){
-        lastMoveDirection = new Vector3(0, -1);
+    private void EnsureWeaponCatalog(){
+        if (weaponCatalog.Count > 0) return;
+
+        AddWeaponsToCatalog(inactiveWeapons);
+        AddWeaponsToCatalog(activeWeapons);
+        AddWeaponsToCatalog(maxLevelWeapons);
+    }
+
+    private void AddWeaponsToCatalog(List<Weapon> source){
+        if (source == null) return;
+
+        for (int i = 0; i < source.Count; i++){
+            Weapon weapon = source[i];
+            if (weapon != null && !weaponCatalog.Contains(weapon)){
+                weaponCatalog.Add(weapon);
+            }
+        }
+    }
+
+    private void InitializePlayerLevels(){
         for (int i = playerLevels.Count; i < maxLevel; i++){
             playerLevels.Add(Mathf.CeilToInt(playerLevels[playerLevels.Count - 1] * 1.1f + 15));
         }
+    }
+
+    void Start(){
+        InitializePlayerLevels();
+        if (hasRestoredFromSave || (GameManager.Instance != null && GameManager.Instance.IsResumingRun)){
+            return;
+        }
+
+        lastMoveDirection = new Vector3(0, -1);
         playerHealth = playerMaxHealth;
         UIController.Instance.UpdateHealthSlider();
         UIController.Instance.UpdateExperienceSlider();
@@ -77,6 +109,9 @@ public class PlayerController : MonoBehaviour
     }
 
     public void TakeDamage(float damage){
+        if (GameManager.Instance != null && GameManager.Instance.IsCountingDown){
+            return;
+        }
         if (!isImmune){
             isImmune = true;
             immunityTimer = immunityDuration;
@@ -101,8 +136,14 @@ public class PlayerController : MonoBehaviour
         experience -= playerLevels[currentLevel - 1];
         currentLevel++;
         UIController.Instance.UpdateExperienceSlider();
-        //UIController.Instance.levelUpButtons[0].ActivateButton(activeWeapon);
 
+        OpenPendingLevelUp();
+    }
+
+    /// <summary>
+    /// Chuẩn bị danh sách vũ khí có thể nâng cấp và mở bảng Level Up.
+    /// </summary>
+    public void OpenPendingLevelUp(){
         upgradeableWeapons.Clear();
 
         if (activeWeapons.Count > 0){
@@ -121,6 +162,126 @@ public class PlayerController : MonoBehaviour
         }
 
         UIController.Instance.LevelUpPanelOpen();
+    }
+
+    /// <summary>
+    /// Lưu vị trí, chỉ số và trạng thái toàn bộ vũ khí của người chơi.
+    /// </summary>
+    public void CaptureSaveData(RunSaveData data){
+        if (data == null) return;
+
+        EnsureWeaponCatalog();
+
+        Vector3 pos = transform.position;
+        data.playerPosX = pos.x;
+        data.playerPosY = pos.y;
+        data.playerHealth = playerHealth;
+        data.playerMaxHealth = playerMaxHealth;
+        data.moveSpeed = moveSpeed;
+        data.experience = experience;
+        data.currentLevel = currentLevel;
+        data.lastDirX = lastMoveDirection.x;
+        data.lastDirY = lastMoveDirection.y;
+        data.immunityTimer = immunityTimer;
+
+        data.weapons.Clear();
+        for (int i = 0; i < weaponCatalog.Count; i++){
+            Weapon w = weaponCatalog[i];
+            if (w == null) continue;
+
+            data.weapons.Add(new WeaponSaveData
+            {
+                weaponName = w.name,
+                isActive = w.gameObject.activeSelf,
+                weaponLevel = w.weaponLevel
+            });
+        }
+    }
+
+    /// <summary>
+    /// Khôi phục vị trí, chỉ số, vũ khí và đồng bộ Camera từ tiến trình đã lưu.
+    /// </summary>
+    public void RestoreFromSave(RunSaveData save){
+        if (save == null) return;
+
+        hasRestoredFromSave = true;
+        InitializePlayerLevels();
+        EnsureWeaponCatalog();
+
+        Vector3 newPos = new Vector3(save.playerPosX, save.playerPosY, transform.position.z);
+        transform.position = newPos;
+        if (rb != null){
+            rb.position = new Vector2(newPos.x, newPos.y);
+            rb.linearVelocity = Vector2.zero;
+        }
+
+        Camera mainCam = Camera.main;
+        if (mainCam != null){
+            mainCam.transform.position = new Vector3(newPos.x, newPos.y, mainCam.transform.position.z);
+        }
+
+        CinemachineCamera cmCam = FindFirstObjectByType<CinemachineCamera>();
+        if (cmCam != null){
+            Vector3 cmPos = new Vector3(newPos.x, newPos.y, cmCam.transform.position.z);
+            cmCam.ForceCameraPosition(cmPos, cmCam.transform.rotation);
+        }
+
+        playerMaxHealth = Mathf.Max(1f, save.playerMaxHealth);
+        playerHealth = Mathf.Clamp(save.playerHealth, 1f, playerMaxHealth);
+        moveSpeed = Mathf.Max(0.1f, save.moveSpeed);
+        currentLevel = Mathf.Clamp(save.currentLevel, 1, Mathf.Max(1, playerLevels.Count));
+        experience = Mathf.Max(0, save.experience);
+
+        lastMoveDirection = new Vector3(save.lastDirX, save.lastDirY, 0f);
+        if (lastMoveDirection == Vector3.zero){
+            lastMoveDirection = new Vector3(0, -1);
+        }
+
+        immunityTimer = Mathf.Max(0f, save.immunityTimer);
+        isImmune = immunityTimer > 0f;
+
+        inactiveWeapons.Clear();
+        activeWeapons.Clear();
+        maxLevelWeapons.Clear();
+        upgradeableWeapons.Clear();
+
+        for (int i = 0; i < weaponCatalog.Count; i++){
+            Weapon weapon = weaponCatalog[i];
+            if (weapon == null) continue;
+
+            weapon.ApplyWeaponData();
+            WeaponSaveData savedWeapon = FindSavedWeapon(save.weapons, weapon.name);
+
+            if (savedWeapon != null && savedWeapon.isActive){
+                int maxIdx = weapon.stats != null && weapon.stats.Count > 0 ? weapon.stats.Count - 1 : 0;
+                weapon.weaponLevel = Mathf.Clamp(savedWeapon.weaponLevel, 0, maxIdx);
+                weapon.gameObject.SetActive(true);
+
+                if (weapon.weaponLevel >= maxIdx && maxIdx > 0){
+                    maxLevelWeapons.Add(weapon);
+                } else {
+                    activeWeapons.Add(weapon);
+                }
+            } else {
+                weapon.weaponLevel = 0;
+                weapon.gameObject.SetActive(false);
+                inactiveWeapons.Add(weapon);
+            }
+        }
+
+        UIController.Instance.UpdateHealthSlider();
+        UIController.Instance.UpdateExperienceSlider();
+    }
+
+    private static WeaponSaveData FindSavedWeapon(List<WeaponSaveData> savedList, string weaponName){
+        if (savedList == null) return null;
+
+        for (int i = 0; i < savedList.Count; i++){
+            if (savedList[i] != null && string.Equals(savedList[i].weaponName, weaponName, System.StringComparison.OrdinalIgnoreCase)){
+                return savedList[i];
+            }
+        }
+        return null;
     }
 
     private void AddWeapon(int index){

@@ -9,6 +9,9 @@ public class MapDataSO : ScriptableObject
     public string mapId;
     public string mapName;
 
+    [Header("Environment Theme")]
+    public Color cameraBackgroundColor = new Color(0.15f, 0.2f, 0.25f, 1f);
+
     [Header("Shared Enemy Database")]
     public EnemyDatabaseSO enemyDatabase;
 

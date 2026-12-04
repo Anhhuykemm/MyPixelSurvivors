@@ -8,6 +8,8 @@ public class AreaWeapon : Weapon
 
     void Update()
     {
+        if (Time.timeScale <= 0f) return;
+
         spawnCounter -= Time.deltaTime;
         if (spawnCounter <= 0){
             spawnCounter = stats[weaponLevel].cooldown;

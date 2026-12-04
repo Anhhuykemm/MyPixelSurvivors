@@ -4,16 +4,36 @@ public class Enemy : MonoBehaviour
 {
     [SerializeField] private SpriteRenderer spriteRenderer;
     [SerializeField] private Rigidbody2D rb;
+    [SerializeField] private bool invertFlipX;
     private Vector3 direction;
 
     [Header("Fallback Stats (Used if not spawned via MapDataSO)")]
+    [SerializeField] private string enemyId;
     [SerializeField] private float moveSpeed;
     [SerializeField] private float damage;
     [SerializeField] private float health;
     [SerializeField] private int experienceToGive;
     [SerializeField] private float pushTime;
 
+    public string EnemyId => enemyId;
+    public float CurrentHealth => health;
+
+    public void SetEnemyId(string id)
+    {
+        enemyId = id;
+    }
+
     private float pushCounter;
+
+    [Header("Ranged Attack (Optional)")]
+    [SerializeField] private bool isRanged;
+    [SerializeField] private GameObject projectilePrefab;
+    [SerializeField] private float attackRange = 6.5f;
+    [SerializeField] private float fireInterval = 2.2f;
+    [SerializeField] private float projectileSpeed = 5f;
+    [SerializeField] private Transform firePoint;
+
+    private float fireTimer;
 
     [SerializeField] private GameObject destroyEffect;
 
@@ -38,14 +58,8 @@ public class Enemy : MonoBehaviour
     {
         if (PlayerController.Instance != null && PlayerController.Instance.gameObject.activeSelf)
         {
-            if (PlayerController.Instance.transform.position.x > transform.position.x)
-            {
-                spriteRenderer.flipX = true;
-            }
-            else
-            {
-                spriteRenderer.flipX = false;
-            }
+            bool playerOnRight = PlayerController.Instance.transform.position.x > transform.position.x;
+            spriteRenderer.flipX = invertFlipX ? !playerOnRight : playerOnRight;
 
             if (pushCounter > 0)
             {
@@ -60,13 +74,45 @@ public class Enemy : MonoBehaviour
                 }
             }
 
-            // move towards the player
-            direction = (PlayerController.Instance.transform.position - transform.position).normalized;
-            rb.linearVelocity = new Vector2(direction.x * moveSpeed, direction.y * moveSpeed);
+            // move towards the player (or hold position and fire if ranged & in range)
+            Vector3 toPlayer = PlayerController.Instance.transform.position - transform.position;
+            float distance = toPlayer.magnitude;
+            direction = distance > 0.0001f ? toPlayer / distance : Vector3.zero;
+
+            if (isRanged && pushCounter <= 0f && distance <= attackRange)
+            {
+                rb.linearVelocity = Vector2.zero;
+                fireTimer -= Time.fixedDeltaTime;
+                if (fireTimer <= 0f)
+                {
+                    fireTimer = fireInterval;
+                    FireProjectile(direction);
+                }
+            }
+            else
+            {
+                if (isRanged && fireTimer > 0f)
+                {
+                    fireTimer -= Time.fixedDeltaTime;
+                }
+                rb.linearVelocity = new Vector2(direction.x * moveSpeed, direction.y * moveSpeed);
+            }
         }
         else
         {
             rb.linearVelocity = Vector2.zero;
+        }
+    }
+
+    private void FireProjectile(Vector3 shootDirection)
+    {
+        if (projectilePrefab == null) return;
+
+        Vector3 spawnPos = firePoint != null ? firePoint.position : transform.position;
+        GameObject projObj = Instantiate(projectilePrefab, spawnPos, Quaternion.identity);
+        if (projObj.TryGetComponent(out EnemyProjectile projectile))
+        {
+            projectile.Init(shootDirection, damage, projectileSpeed);
         }
     }
 

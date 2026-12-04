@@ -14,6 +14,10 @@ public class UIController : MonoBehaviour
     public GameObject levelUpPanel;
     [SerializeField] private TMP_Text timerText;
 
+    [Header("Continue Countdown UI")]
+    [SerializeField] private GameObject continueCountdownPanel;
+    [SerializeField] private TMP_Text continueCountdownText;
+
     public LevelUpButton[] levelUpButtons;
 
     void Awake(){
@@ -51,5 +55,26 @@ public class UIController : MonoBehaviour
     public void LevelUpPanelClose(){
         levelUpPanel.SetActive(false);
         Time.timeScale = 1f;
+    }
+
+    /// <summary>
+    /// Hiển thị màn hình đếm ngược chuẩn bị khi tiếp tục trận đấu.
+    /// </summary>
+    public void ShowContinueCountdown(int secondsRemaining){
+        if (continueCountdownPanel != null && !continueCountdownPanel.activeSelf){
+            continueCountdownPanel.SetActive(true);
+        }
+        if (continueCountdownText != null){
+            continueCountdownText.text = $"GET READY\n{secondsRemaining}";
+        }
+    }
+
+    /// <summary>
+    /// Ẩn màn hình đếm ngược chuẩn bị.
+    /// </summary>
+    public void HideContinueCountdown(){
+        if (continueCountdownPanel != null){
+            continueCountdownPanel.SetActive(false);
+        }
     }
 }
