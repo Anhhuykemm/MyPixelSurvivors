@@ -40,6 +40,14 @@ public class UIController : MonoBehaviour
     [SerializeField] private TMP_Text bossBlindText;
     [SerializeField] private Color bossBlindColor = new Color(0f, 0f, 0f, 1f);
 
+    [Header("Dash Cooldown UI")]
+    [SerializeField] private RectTransform dashCooldownFill;
+    [SerializeField] private UnityEngine.UI.Image dashCooldownFillImage;
+    [SerializeField] private TMP_Text dashCooldownText;
+    [SerializeField] private Color dashReadyColor = new Color(0.24f, 0.78f, 0.96f, 0.9f);
+    [SerializeField] private Color dashRechargingColor = new Color(0.95f, 0.55f, 0.18f, 0.85f);
+    [SerializeField] private TMP_Text playerSlowText;
+
     public LevelUpButton[] levelUpButtons;
 
     private bool bossCombatActive;
@@ -80,6 +88,27 @@ public class UIController : MonoBehaviour
         float sec = Mathf.FloorToInt(timer % 60f);
 
         timerText.text = min + ":" + sec.ToString("00");
+    }
+
+    public void UpdateDashCooldown(float remaining, float total){
+        float progress = total > 0f ? Mathf.Clamp01(1f - (remaining / total)) : 1f;
+        bool isReady = remaining <= 0.01f;
+
+        if (dashCooldownFill != null){
+            dashCooldownFill.localScale = new Vector3(progress, 1f, 1f);
+        }
+        if (dashCooldownFillImage != null){
+            dashCooldownFillImage.color = isReady ? dashReadyColor : dashRechargingColor;
+        }
+        if (dashCooldownText != null){
+            dashCooldownText.text = isReady ? "SPACE: DASH" : $"DASH: {remaining:0.0}s";
+        }
+    }
+
+    public void UpdateSlowDebuffIndicator(bool active){
+        if (playerSlowText != null){
+            playerSlowText.gameObject.SetActive(active);
+        }
     }
 
     public void LevelUpPanelOpen(){
@@ -226,6 +255,9 @@ public class UIController : MonoBehaviour
         }
         if (bossBlindText != null){
             bossBlindText.gameObject.SetActive(false);
+        }
+        if (playerSlowText != null){
+            playerSlowText.gameObject.SetActive(false);
         }
     }
 

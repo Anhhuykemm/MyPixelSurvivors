@@ -29,7 +29,16 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float immunityDuration;
     [SerializeField] private float immunityTimer;
 
+    [Header("Dash Ability (Space)")]
+    [SerializeField] private float dashSpeed = 11f;
+    [SerializeField] private float dashDuration = 0.22f;
+    [SerializeField] private float dashCooldown = 4f;
+    [SerializeField] private float dustSpawnInterval = 0.03f;
+    [SerializeField] private Color dashDustColor = new Color(0.92f, 0.88f, 0.80f, 0.88f);
+
     public List<int> playerLevels;
+
+    public bool IsDashing => isDashing;
 
     private readonly List<Weapon> weaponCatalog = new List<Weapon>();
     private bool hasRestoredFromSave;
@@ -38,6 +47,17 @@ public class PlayerController : MonoBehaviour
     private Vector3 initialSpawnPosition;
     private Collider2D bodyCollider;
     private SpriteRenderer bodySpriteRenderer;
+    private bool isDashing;
+    private float dashTimer;
+    private float dashCooldownTimer;
+    private float dustSpawnTimer;
+    private Vector3 dashDirection = Vector3.down;
+    private int baseColliderExcludeLayers;
+    private int enemiesLayerMask;
+    private float speedDebuffMultiplier = 1f;
+    private float speedDebuffTimer;
+    private float burnFlashTimer;
+    private static Sprite cachedDustSprite;
 
     /// <summary>
     /// Tâm phần thân của người chơi để đạn quái vật nhắm trúng thân thay vì chân.
@@ -60,6 +80,11 @@ public class PlayerController : MonoBehaviour
         }
         bodyCollider = GetComponent<Collider2D>();
         bodySpriteRenderer = GetComponent<SpriteRenderer>();
+        if (bodyCollider != null){
+            baseColliderExcludeLayers = bodyCollider.excludeLayers;
+        }
+        int enemiesLayer = LayerMask.NameToLayer("Enemies");
+        enemiesLayerMask = enemiesLayer >= 0 ? (1 << enemiesLayer) : 0;
         baseMaxHealth = playerMaxHealth;
         baseMoveSpeed = moveSpeed;
         initialSpawnPosition = transform.position;
@@ -101,6 +126,7 @@ public class PlayerController : MonoBehaviour
         playerHealth = playerMaxHealth;
         UIController.Instance.UpdateHealthSlider();
         UIController.Instance.UpdateExperienceSlider();
+        UIController.Instance.UpdateDashCooldown(0f, dashCooldown);
         AddWeapon(Random.Range(0, inactiveWeapons.Count));
     }
 
@@ -111,7 +137,11 @@ public class PlayerController : MonoBehaviour
         float inputY = Input.GetAxisRaw("Vertical");
         playerMoveDirection = new Vector3(inputX, inputY).normalized;
 
-        if (playerMoveDirection == Vector3.zero){
+        if (isDashing){
+            animator.SetBool("moving", true);
+            animator.SetFloat("moveX", dashDirection.x);
+            animator.SetFloat("moveY", dashDirection.y);
+        } else if (playerMoveDirection == Vector3.zero){
             animator.SetBool("moving", false);
         } else if (Time.timeScale != 0) {
             animator.SetBool("moving", true);
@@ -125,14 +155,247 @@ public class PlayerController : MonoBehaviour
         } else {
             isImmune = false;
         }
+
+        bool canControlDash = Time.timeScale > 0f && (GameManager.Instance == null || (GameManager.Instance.gameActive && !GameManager.Instance.IsCountingDown));
+        if (dashCooldownTimer > 0f && Time.timeScale > 0f && (GameManager.Instance == null || !GameManager.Instance.IsCountingDown)){
+            dashCooldownTimer = Mathf.Max(0f, dashCooldownTimer - Time.deltaTime);
+            UIController.Instance?.UpdateDashCooldown(dashCooldownTimer, dashCooldown);
+        }
+
+        if (canControlDash && Input.GetKeyDown(KeyCode.Space) && !isDashing && dashCooldownTimer <= 0f){
+            StartDash();
+        }
+
+        if (isDashing && Time.timeScale > 0f){
+            dashTimer -= Time.deltaTime;
+            dustSpawnTimer -= Time.deltaTime;
+            if (dustSpawnTimer <= 0f){
+                dustSpawnTimer = dustSpawnInterval;
+                SpawnDashDustPuff();
+            }
+            if (dashTimer <= 0f){
+                EndDash();
+            }
+        }
+
+        if (Time.timeScale > 0f){
+            if (speedDebuffTimer > 0f){
+                speedDebuffTimer = Mathf.Max(0f, speedDebuffTimer - Time.deltaTime);
+                if (speedDebuffTimer <= 0f){
+                    speedDebuffMultiplier = 1f;
+                    UIController.Instance?.UpdateSlowDebuffIndicator(false);
+                }
+            }
+            if (burnFlashTimer > 0f){
+                burnFlashTimer = Mathf.Max(0f, burnFlashTimer - Time.deltaTime);
+            }
+            RefreshPlayerTint();
+        }
     }
 
     void FixedUpdate(){
-        rb.linearVelocity = new Vector3(playerMoveDirection.x * moveSpeed, playerMoveDirection.y * moveSpeed);
+        if (isDashing){
+            rb.linearVelocity = new Vector2(dashDirection.x * dashSpeed, dashDirection.y * dashSpeed);
+            return;
+        }
+        float effectiveSpeed = moveSpeed * speedDebuffMultiplier;
+        rb.linearVelocity = new Vector3(playerMoveDirection.x * effectiveSpeed, playerMoveDirection.y * effectiveSpeed);
+    }
+
+    private void StartDash(){
+        dashDirection = playerMoveDirection.sqrMagnitude > 0.01f
+            ? playerMoveDirection.normalized
+            : (lastMoveDirection.sqrMagnitude > 0.01f ? lastMoveDirection.normalized : Vector3.down);
+        lastMoveDirection = dashDirection;
+
+        isDashing = true;
+        dashTimer = dashDuration;
+        dashCooldownTimer = dashCooldown;
+        dustSpawnTimer = 0f;
+
+        if (bodyCollider != null && enemiesLayerMask != 0){
+            bodyCollider.excludeLayers = baseColliderExcludeLayers | enemiesLayerMask;
+        }
+        if (bodySpriteRenderer != null){
+            bodySpriteRenderer.color = new Color(0.85f, 0.96f, 1f, 0.8f);
+        }
+
+        SpawnDashDustPuff();
+        SpawnDashDustPuff();
+        UIController.Instance?.UpdateDashCooldown(dashCooldownTimer, dashCooldown);
+    }
+
+    private void EndDash(){
+        isDashing = false;
+        dashTimer = 0f;
+        if (bodyCollider != null){
+            bodyCollider.excludeLayers = baseColliderExcludeLayers;
+        }
+        RefreshPlayerTint();
+    }
+
+    private void RefreshPlayerTint(){
+        if (bodySpriteRenderer == null) return;
+        if (isDashing){
+            bodySpriteRenderer.color = new Color(0.85f, 0.96f, 1f, 0.8f);
+        } else if (burnFlashTimer > 0f){
+            bodySpriteRenderer.color = new Color(1f, 0.45f, 0.25f, 1f);
+        } else if (speedDebuffTimer > 0f){
+            bodySpriteRenderer.color = new Color(0.68f, 0.82f, 1f, 1f);
+        } else {
+            bodySpriteRenderer.color = Color.white;
+        }
+    }
+
+    public void ApplySpeedDebuff(float multiplier, float duration){
+        speedDebuffMultiplier = Mathf.Clamp(multiplier, 0.2f, 1f);
+        speedDebuffTimer = Mathf.Max(speedDebuffTimer, duration);
+        UIController.Instance?.UpdateSlowDebuffIndicator(speedDebuffTimer > 0f);
+        RefreshPlayerTint();
+    }
+
+    public void ClearStatusDebuffs(){
+        speedDebuffMultiplier = 1f;
+        speedDebuffTimer = 0f;
+        burnFlashTimer = 0f;
+        UIController.Instance?.UpdateSlowDebuffIndicator(false);
+        RefreshPlayerTint();
+    }
+
+    public void TakeBurnDamage(float burnDamage){
+        if (isDashing || !gameObject.activeSelf || (GameManager.Instance != null && GameManager.Instance.IsCountingDown)){
+            return;
+        }
+
+        playerHealth -= burnDamage;
+        burnFlashTimer = 0.16f;
+        RefreshPlayerTint();
+        UIController.Instance.UpdateHealthSlider();
+
+        if (playerHealth <= 0){
+            gameObject.SetActive(false);
+            GameManager.Instance.GameOver();
+        }
+    }
+
+    private void OnDisable(){
+        if (isDashing){
+            EndDash();
+        }
+        ClearStatusDebuffs();
+    }
+
+    private void SpawnDashDustPuff(){
+        EnsureDustSprite();
+        GameObject puffObj = new GameObject("DashDustPuff");
+        Vector3 jitter = new Vector3(Random.Range(-0.16f, 0.16f), Random.Range(-0.08f, 0.12f), 0f);
+        puffObj.transform.position = transform.position + jitter;
+
+        SpriteRenderer sr = puffObj.AddComponent<SpriteRenderer>();
+        sr.sprite = cachedDustSprite;
+        sr.color = dashDustColor;
+        if (bodySpriteRenderer != null){
+            sr.sortingLayerID = bodySpriteRenderer.sortingLayerID;
+            sr.sortingOrder = bodySpriteRenderer.sortingOrder - 1;
+        }
+
+        Vector2 drift = (Vector2)(-dashDirection * Random.Range(0.45f, 0.9f)) + new Vector2(Random.Range(-0.28f, 0.28f), Random.Range(0.12f, 0.45f));
+        DashDustPuff puff = puffObj.AddComponent<DashDustPuff>();
+        puff.Initialize(sr, dashDustColor, drift, Random.Range(0.38f, 0.54f), Random.Range(0.28f, 0.42f));
+    }
+
+    private static void EnsureDustSprite(){
+        if (cachedDustSprite != null) return;
+
+        const int size = 16;
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Point
+        };
+
+        Color clear = new Color(0f, 0f, 0f, 0f);
+        Color shadow = new Color(0.84f, 0.80f, 0.72f, 0.9f);
+        Color mid = new Color(0.95f, 0.92f, 0.86f, 0.95f);
+        Color bright = new Color(1f, 0.99f, 0.96f, 1f);
+
+        Vector2 center = new Vector2(7.5f, 7.2f);
+        for (int y = 0; y < size; y++){
+            for (int x = 0; x < size; x++){
+                float dx = (x - center.x) / 6.2f;
+                float dy = (y - center.y) / 4.8f;
+                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+
+                float dL = Vector2.Distance(new Vector2(x, y), new Vector2(4.5f, 7f)) / 4.2f;
+                float dR = Vector2.Distance(new Vector2(x, y), new Vector2(10.5f, 6.8f)) / 4.2f;
+                float dT = Vector2.Distance(new Vector2(x, y), new Vector2(7.5f, 9.5f)) / 4.2f;
+                float minD = Mathf.Min(dist, Mathf.Min(dL, Mathf.Min(dR, dT)));
+
+                if (minD > 1f){
+                    tex.SetPixel(x, y, clear);
+                } else if (y <= 5){
+                    tex.SetPixel(x, y, shadow);
+                } else if (y >= 9 && minD < 0.75f){
+                    tex.SetPixel(x, y, bright);
+                } else {
+                    tex.SetPixel(x, y, mid);
+                }
+            }
+        }
+        tex.Apply();
+        cachedDustSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+    }
+
+    private class DashDustPuff : MonoBehaviour
+    {
+        private SpriteRenderer sr;
+        private Color baseColor;
+        private Vector2 velocity;
+        private float startScale;
+        private float duration;
+        private float elapsed;
+
+        public void Initialize(SpriteRenderer renderer, Color color, Vector2 initialVelocity, float scale, float life)
+        {
+            sr = renderer;
+            baseColor = color;
+            velocity = initialVelocity;
+            startScale = scale;
+            duration = Mathf.Max(0.08f, life);
+            transform.localScale = new Vector3(startScale, startScale, 1f);
+        }
+
+        private void Update()
+        {
+            if (Time.timeScale <= 0f) return;
+
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+
+            transform.position += (Vector3)(velocity * Time.deltaTime);
+            velocity = Vector2.Lerp(velocity, Vector2.zero, Time.deltaTime * 4f);
+
+            float scale = t < 0.35f
+                ? Mathf.Lerp(startScale, startScale * 1.28f, t / 0.35f)
+                : Mathf.Lerp(startScale * 1.28f, startScale * 0.45f, (t - 0.35f) / 0.65f);
+            transform.localScale = new Vector3(scale, scale, 1f);
+
+            if (sr != null)
+            {
+                Color c = baseColor;
+                c.a *= 1f - (t * t);
+                sr.color = c;
+            }
+
+            if (t >= 1f)
+            {
+                Destroy(gameObject);
+            }
+        }
     }
 
     public void TakeDamage(float damage){
-        if (GameManager.Instance != null && GameManager.Instance.IsCountingDown){
+        if (isDashing || (GameManager.Instance != null && GameManager.Instance.IsCountingDown)){
             return;
         }
         if (!isImmune){
@@ -283,8 +546,12 @@ public class PlayerController : MonoBehaviour
             }
         }
 
+        EndDash();
+        ClearStatusDebuffs();
+        dashCooldownTimer = 0f;
         UIController.Instance.UpdateHealthSlider();
         UIController.Instance.UpdateExperienceSlider();
+        UIController.Instance.UpdateDashCooldown(0f, dashCooldown);
     }
 
     private static WeaponSaveData FindSavedWeapon(List<WeaponSaveData> savedList, string weaponName){
@@ -331,6 +598,9 @@ public class PlayerController : MonoBehaviour
         experience = 0;
         immunityTimer = 0f;
         isImmune = false;
+        EndDash();
+        ClearStatusDebuffs();
+        dashCooldownTimer = 0f;
         playerMoveDirection = Vector3.zero;
         lastMoveDirection = new Vector3(0, -1);
 
@@ -355,6 +625,7 @@ public class PlayerController : MonoBehaviour
 
         UIController.Instance.UpdateHealthSlider();
         UIController.Instance.UpdateExperienceSlider();
+        UIController.Instance.UpdateDashCooldown(0f, dashCooldown);
     }
 
     private void SnapCamerasToPosition(Vector3 targetPos){

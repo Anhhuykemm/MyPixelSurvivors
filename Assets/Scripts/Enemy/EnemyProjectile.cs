@@ -35,6 +35,10 @@ public class EnemyProjectile : MonoBehaviour
     {
         if (other.CompareTag("Player") && PlayerController.Instance != null)
         {
+            if (PlayerController.Instance.IsDashing)
+            {
+                return;
+            }
             PlayerController.Instance.TakeDamage(damage);
             Destroy(gameObject);
         }

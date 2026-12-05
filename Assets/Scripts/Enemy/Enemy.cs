@@ -17,6 +17,7 @@ public class Enemy : MonoBehaviour
     private bool isBoss;
     private bool isDead;
     private BossController bossController;
+    private Map3BossController map3BossController;
 
     public string EnemyId => enemyId;
     public float CurrentHealth => health;
@@ -24,6 +25,9 @@ public class Enemy : MonoBehaviour
     public bool IsDead => isDead;
     public bool IsDamageImmune { get; private set; }
     public bool IsMovementPaused { get; set; }
+    public bool IsCustomVelocityControlled { get; set; }
+    public bool IsFlipLocked { get; set; }
+    public bool InvertFlipX => invertFlipX;
     public float CombatDamage => damage;
     public Vector3 BodyCenter => GetBodyCenter();
     public SpriteRenderer SpriteRenderer => spriteRenderer;
@@ -38,6 +42,13 @@ public class Enemy : MonoBehaviour
         isBoss = boss;
         if (isBoss)
         {
+            if (map3BossController == null) map3BossController = GetComponent<Map3BossController>();
+            if (map3BossController != null)
+            {
+                map3BossController.OnBossActivated(this);
+                return;
+            }
+
             if (bossController == null)
             {
                 bossController = GetComponent<BossController>();
@@ -81,6 +92,7 @@ public class Enemy : MonoBehaviour
     {
         enemyCollider = GetComponent<Collider2D>();
         bossController = GetComponent<BossController>();
+        map3BossController = GetComponent<Map3BossController>();
     }
 
     private Vector3 GetBodyCenter()
@@ -109,15 +121,23 @@ public class Enemy : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (IsCustomVelocityControlled)
+        {
+            return;
+        }
+
         if (PlayerController.Instance != null && PlayerController.Instance.gameObject.activeSelf)
         {
-            bool playerOnRight = PlayerController.Instance.transform.position.x > transform.position.x;
-            spriteRenderer.flipX = invertFlipX ? !playerOnRight : playerOnRight;
-
             if (IsMovementPaused)
             {
                 rb.linearVelocity = Vector2.zero;
                 return;
+            }
+
+            if (!IsFlipLocked)
+            {
+                bool playerOnRight = PlayerController.Instance.transform.position.x > transform.position.x;
+                spriteRenderer.flipX = invertFlipX ? !playerOnRight : playerOnRight;
             }
 
             if (pushCounter > 0)

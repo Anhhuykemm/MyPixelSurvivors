@@ -58,3 +58,12 @@ MonoBehaviour:
     baseDamage: 2.5
     baseExperience: 25
     pushTime: 0.1
+  - enemyId: boss3
+    enemyName: Blaziken Boss
+    enemyPrefab: {fileID: 1900002101, guid: be0ae204c6f04130bd6b410d0baf19d3, type: 3}
+    destroyEffect: {fileID: 3655094787856938160, guid: 0ca0953cc88af3549bb5bc3445920d28, type: 3}
+    baseHealth: 700
+    baseMoveSpeed: 0.7
+    baseDamage: 3
+    baseExperience: 40
+    pushTime: 0.05

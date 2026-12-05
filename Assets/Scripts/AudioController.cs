@@ -31,6 +31,7 @@ public class AudioController : MonoBehaviour
     public AudioSource directionalWeaponSpawn;
     public AudioSource directionalWeaponHit;
     public AudioSource gameOver;
+    public AudioSource bossRoar;
 
     private AudioClip defaultMusicClip;
     private float baseMusicVolume = 0.403f;
@@ -86,6 +87,11 @@ public class AudioController : MonoBehaviour
         if (sound == null) return;
         sound.Stop();
         sound.Play();
+    }
+
+    public void PlayBossRoar()
+    {
+        PlaySound(bossRoar);
     }
 
     private void Update()

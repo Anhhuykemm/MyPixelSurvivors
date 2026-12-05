@@ -110,6 +110,14 @@ public class EnemySpawner : MonoBehaviour
 
     void Update()
     {
+#if UNITY_EDITOR
+        if (Input.GetKeyDown(KeyCode.F9))
+        {
+            TestBoss3Now();
+            return;
+        }
+#endif
+
         if (Time.timeScale <= 0f || StageCleared || BossSpawned) return;
         if (PlayerController.Instance == null || !PlayerController.Instance.gameObject.activeSelf) return;
 
@@ -393,4 +401,35 @@ public class EnemySpawner : MonoBehaviour
         }
         return spawnPoint;
     }
+
+#if UNITY_EDITOR
+    /// <summary>
+    /// Phím tắt test nhanh Boss 3 ngay trong Unity Editor (không ảnh hưởng bản build).
+    /// </summary>
+    [ContextMenu("Test Boss 3 Ngay (F9)")]
+    public void TestBoss3Now()
+    {
+        if (!Application.isPlaying)
+        {
+            Debug.LogWarning("[EnemySpawner] Hãy bấm Play (▶) trước rồi mới chạy Test Boss 3 Ngay.");
+            return;
+        }
+
+        int targetStage = Mathf.Clamp(2, 0, Mathf.Max(0, TotalStages - 1));
+        ClearAllActiveEnemiesAndProjectiles();
+        GameManager.Instance?.EndBossEncounter(true, true);
+
+        MapSelectionManager.SelectedMapIndex = targetStage;
+        LoadStage(targetStage);
+
+        if (runtimeWaves.Count > 0)
+        {
+            waveNumber = runtimeWaves.Count - 1;
+            runtimeWaves[waveNumber].spawnTimer = runtimeWaves[waveNumber].currentSpawnInterval;
+        }
+
+        UIController.Instance?.UpdateStageLabel(targetStage, TotalStages, CurrentStageName);
+        Debug.Log("[EnemySpawner] Editor Test: Đã chuyển sang Stage 3 (Abyssal Volcano) và gọi Boss 3 (Blaziken).");
+    }
+#endif
 }

@@ -112,6 +112,7 @@ public class GameManager : MonoBehaviour
             SetCameraOrthographicSize(baseOrthographicSize);
         }
         UIController.Instance?.ResetBossVisuals();
+        PlayerController.Instance?.ClearStatusDebuffs();
         if (restoreNormalMusic){
             AudioController.Instance?.RestoreDefaultMusic(immediateZoomReset);
         } else {
