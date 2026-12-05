@@ -12,10 +12,10 @@ public class LevelUpButton : MonoBehaviour
 
     public void ActivateButton(Weapon weapon){
         if (weapon.gameObject.activeSelf == true){
-            weaponName.text = weapon.name;
+            weaponName.text = weapon.WeaponDisplayName;
             weaponDescription.text = weapon.stats[weapon.weaponLevel].description;
         } else {
-            weaponName.text = "NEW " + weapon.name;
+            weaponName.text = "NEW " + weapon.WeaponDisplayName;
             weaponDescription.text = weapon.basicDescription;
         }
 

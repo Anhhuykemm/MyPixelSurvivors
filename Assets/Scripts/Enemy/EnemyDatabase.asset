@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1db1eaedfe671c498e2852e2b8b5db8, type: 3}
+  m_Name: EnemyDatabase
+  m_EditorClassIdentifier: 
+  enemies:
+  - enemyId: enemy1
+    enemyName: doi
+    enemyPrefab: {fileID: 8284610609497238385, guid: 6f7de385455310e4b986757a7606f20c, type: 3}
+    destroyEffect: {fileID: 3655094787856938160, guid: 0ca0953cc88af3549bb5bc3445920d28, type: 3}
+    baseHealth: 4
+    baseMoveSpeed: 0.9
+    baseDamage: 1
+    baseExperience: 2
+    pushTime: 0.5
+  - enemyId: enemy2
+    enemyName: buom
+    enemyPrefab: {fileID: 3461690725988920738, guid: 7fb422a6215cad8439103df281dc40a1, type: 3}
+    destroyEffect: {fileID: 3655094787856938160, guid: 0ca0953cc88af3549bb5bc3445920d28, type: 3}
+    baseHealth: 7
+    baseMoveSpeed: 1.2
+    baseDamage: 1
+    baseExperience: 3
+    pushTime: 0.5
+  - enemyId: enemy3
+    enemyName: Vo So
+    enemyPrefab: {fileID: 40043641672547100, guid: 3a7008591fb91c44bb7add1c03f4a1bf, type: 3}
+    destroyEffect: {fileID: 3655094787856938160, guid: 0ca0953cc88af3549bb5bc3445920d28, type: 3}
+    baseHealth: 12
+    baseMoveSpeed: 1.45
+    baseDamage: 2
+    baseExperience: 4
+    pushTime: 0.5
+  - enemyId: energy_enemy
+    enemyName: Ninjask
+    enemyPrefab: {fileID: 6538475915261814342, guid: 79f4d8bcf2c205e4d964112dfaec7e4c, type: 3}
+    destroyEffect: {fileID: 3655094787856938160, guid: 0ca0953cc88af3549bb5bc3445920d28, type: 3}
+    baseHealth: 10
+    baseMoveSpeed: 1.2
+    baseDamage: 1
+    baseExperience: 4
+    pushTime: 0.4
+  - enemyId: boss1
+    enemyName: Boss 1
+    enemyPrefab: {fileID: 9166857696172220877, guid: f7689c3f70a8d49469dc5e4c1082f5c7, type: 3}
+    destroyEffect: {fileID: 1950001001, guid: 7b9e31a0c41d46e8b92f01a8d5c3e105, type: 3}
+    baseHealth: 650
+    baseMoveSpeed: 0.45
+    baseDamage: 2.5
+    baseExperience: 25
+    pushTime: 0.1
+  - enemyId: boss2
+    enemyName: Gardevoir Boss
+    enemyPrefab: {fileID: 1900003101, guid: 7b9e31a0c41d46e8b92f01a8d5c3e20a, type: 3}
+    destroyEffect: {fileID: 1950001001, guid: 7b9e31a0c41d46e8b92f01a8d5c3e105, type: 3}
+    baseHealth: 675
+    baseMoveSpeed: 0.6
+    baseDamage: 2.8
+    baseExperience: 30
+    pushTime: 0.05
+  - enemyId: boss3
+    enemyName: Blaziken Boss
+    enemyPrefab: {fileID: 1900002101, guid: be0ae204c6f04130bd6b410d0baf19d3, type: 3}
+    destroyEffect: {fileID: 1950001001, guid: 7b9e31a0c41d46e8b92f01a8d5c3e105, type: 3}
+    baseHealth: 700
+    baseMoveSpeed: 0.7
+    baseDamage: 3
+    baseExperience: 40
+    pushTime: 0.05

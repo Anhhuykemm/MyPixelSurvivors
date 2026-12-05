@@ -101,6 +101,7 @@ GameObject:
   - component: {fileID: 2170584792325449658}
   - component: {fileID: 1432807532789320033}
   - component: {fileID: 8262250806738583821}
+  - component: {fileID: 1900000801}
   m_Layer: 7
   m_Name: Boss1
   m_TagString: Enemy
@@ -118,7 +119,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 6.95, y: -0.21, z: 0}
-  m_LocalScale: {x: 1.5, y: 1.5, z: 1}
+  m_LocalScale: {x: 2.5, y: 2.5, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4163101673854627382}
@@ -217,10 +218,10 @@ MonoBehaviour:
   rb: {fileID: 1432807532789320033}
   moveSpeed: 0.5
   damage: 4
-  health: 50
+  health: 650
   experienceToGive: 20
   pushTime: 0.1
-  destroyEffect: {fileID: 3655094787856938160, guid: 0ca0953cc88af3549bb5bc3445920d28, type: 3}
+  destroyEffect: {fileID: 1950001001, guid: 7b9e31a0c41d46e8b92f01a8d5c3e105, type: 3}
 --- !u!50 &1432807532789320033
 Rigidbody2D:
   serializedVersion: 5
@@ -283,4 +284,32 @@ CircleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0.6829171}
-  m_Radius: 0.69168615
+  m_Radius: 0.6
+--- !u!114 &1900000801
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9166857696172220877}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5d021b6d17b459dbc3a1e9d65a675bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  initialSkillDelay: 4.5
+  globalSkillCooldown: 3.2
+  teleportWindup: 0.35
+  minTeleportDistance: 2.4
+  maxTeleportDistance: 3.6
+  teleportTint: {r: 0.78, g: 0.52, b: 1, a: 0.45}
+  projectilePrefab: {fileID: 1000000001, guid: 140deb72ed6e44fca59e48e98b978b00, type: 3}
+  barrageWindup: 0.3
+  radialBulletCount: 12
+  radialBulletSpeed: 4.8
+  radialBulletDamageScale: 0.7
+  shieldDuration: 3.5
+  shieldRingDiameter: 3.05
+  shieldRingColor: {r: 1, g: 0.84, b: 0.12, a: 0.94}
+  blindWindup: 0.25
+  blindDuration: 3

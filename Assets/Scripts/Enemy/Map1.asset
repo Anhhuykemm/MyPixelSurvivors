@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93733c870b074e144a4dbd2608b66920, type: 3}
+  m_Name: Map1
+  m_EditorClassIdentifier: 
+  mapId: meadow
+  mapName: Green Meadow
+  cameraBackgroundColor: {r: 0.15, g: 0.22, b: 0.28, a: 1}
+  enemyDatabase: {fileID: 11400000, guid: 0d5dc9920c1aeaf41b02d6e52bc97b73, type: 2}
+  healthMultiplier: 0.85
+  damageMultiplier: 0.85
+  speedMultiplier: 0.9
+  expMultiplier: 1.2
+  waves:
+  - enemyId: enemy1
+    initialSpawnInterval: 1.1
+    enemiesPerWave: 18
+  - enemyId: enemy2
+    initialSpawnInterval: 1.2
+    enemiesPerWave: 16
+  - enemyId: energy_enemy
+    initialSpawnInterval: 2.2
+    enemiesPerWave: 6
+  - enemyId: enemy3
+    initialSpawnInterval: 1.2
+    enemiesPerWave: 16
+  - enemyId: energy_enemy
+    initialSpawnInterval: 1.9
+    enemiesPerWave: 8
+  - enemyId: boss1
+    initialSpawnInterval: 1.2
+    enemiesPerWave: 1
+  enemyOverrides: []

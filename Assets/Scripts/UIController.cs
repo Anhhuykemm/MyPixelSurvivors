@@ -14,7 +14,55 @@ public class UIController : MonoBehaviour
     public GameObject levelUpPanel;
     [SerializeField] private TMP_Text timerText;
 
+    [Header("Continue Countdown UI")]
+    [SerializeField] private GameObject continueCountdownPanel;
+    [SerializeField] private TMP_Text continueCountdownText;
+
+    [Header("Stage Progression UI")]
+    [SerializeField] private TMP_Text stageText;
+    [SerializeField] private GameObject stageClearPanel;
+    [SerializeField] private TMP_Text stageClearTitleText;
+    [SerializeField] private TMP_Text stageClearInfoText;
+    [SerializeField] private TMP_Text stageClearPrimaryButtonText;
+
+    [Header("Boss Encounter UI")]
+    [SerializeField] private UnityEngine.UI.Image bossRedOverlay;
+    [SerializeField] private GameObject bossWarningPanel;
+    [SerializeField] private TMP_Text bossWarningText;
+    [SerializeField] private float bossWarningDuration = 5f;
+    [SerializeField] private float bossPulseMinAlpha = 0.03f;
+    [SerializeField] private float bossPulseMaxAlpha = 0.10f;
+    [SerializeField] private float bossPulseSpeed = 2.8f;
+    [SerializeField] private Color bossOverlayColor = new Color(0.92f, 0.18f, 0.18f, 1f);
+
+    [Header("Boss Blindness UI")]
+    [SerializeField] private UnityEngine.UI.Image bossBlindOverlay;
+    [SerializeField] private TMP_Text bossBlindText;
+    [SerializeField] private Color bossBlindColor = new Color(0f, 0f, 0f, 1f);
+
+    [Header("Dash Cooldown UI")]
+    [SerializeField] private RectTransform dashCooldownFill;
+    [SerializeField] private UnityEngine.UI.Image dashCooldownFillImage;
+    [SerializeField] private TMP_Text dashCooldownText;
+    [SerializeField] private Color dashReadyColor = new Color(0.24f, 0.78f, 0.96f, 0.9f);
+    [SerializeField] private Color dashRechargingColor = new Color(0.95f, 0.55f, 0.18f, 0.85f);
+    [SerializeField] private TMP_Text playerSlowText;
+
     public LevelUpButton[] levelUpButtons;
+
+    private bool bossCombatActive;
+    private float bossEncounterElapsed;
+    private float bossWarningRemaining;
+    private float bossBlindRemaining;
+    private float bossBlindTotalDuration = 2.6f;
+    private Sprite cachedBlindVignetteSprite;
+    private bool warningBaseColorsCached;
+    private UnityEngine.UI.Image bossWarningBackground;
+    private Color bossWarningBgBaseColor = new Color(0.45f, 0.05f, 0.05f, 0.84f);
+    private Color bossWarningTextBaseColor = new Color(1f, 0.85f, 0.35f, 1f);
+    private Color bossBlindTextBaseColor = new Color(0.85f, 0.68f, 1f, 1f);
+    private bool slowDebuffActive;
+    private bool reverseDebuffActive;
 
     void Awake(){
         if (Instance != null && Instance != this){
@@ -22,6 +70,7 @@ public class UIController : MonoBehaviour
         } else {
             Instance = this;
         }
+        CacheWarningBaseColors();
     }
 
     public void UpdateHealthSlider(){
@@ -43,6 +92,50 @@ public class UIController : MonoBehaviour
         timerText.text = min + ":" + sec.ToString("00");
     }
 
+    public void UpdateDashCooldown(float remaining, float total){
+        float progress = total > 0f ? Mathf.Clamp01(1f - (remaining / total)) : 1f;
+        bool isReady = remaining <= 0.01f;
+
+        if (dashCooldownFill != null){
+            dashCooldownFill.localScale = new Vector3(progress, 1f, 1f);
+        }
+        if (dashCooldownFillImage != null){
+            dashCooldownFillImage.color = isReady ? dashReadyColor : dashRechargingColor;
+        }
+        if (dashCooldownText != null){
+            dashCooldownText.text = isReady ? "SPACE: DASH" : $"DASH: {remaining:0.0}s";
+        }
+    }
+
+    public void UpdateSlowDebuffIndicator(bool active){
+        slowDebuffActive = active;
+        RefreshPlayerStatusIndicator();
+    }
+
+    public void UpdateReverseDebuffIndicator(bool active){
+        reverseDebuffActive = active;
+        RefreshPlayerStatusIndicator();
+    }
+
+    private void RefreshPlayerStatusIndicator(){
+        if (playerSlowText == null) return;
+
+        bool anyActive = slowDebuffActive || reverseDebuffActive;
+        playerSlowText.gameObject.SetActive(anyActive);
+        if (!anyActive) return;
+
+        if (slowDebuffActive && reverseDebuffActive){
+            playerSlowText.text = "SLOWED & REVERSED!";
+            playerSlowText.color = new Color(0.88f, 0.48f, 1f, 1f);
+        } else if (reverseDebuffActive){
+            playerSlowText.text = "REVERSED!";
+            playerSlowText.color = new Color(0.84f, 0.42f, 1f, 1f);
+        } else {
+            playerSlowText.text = "SLOWED!";
+            playerSlowText.color = new Color(0.55f, 0.88f, 1f, 1f);
+        }
+    }
+
     public void LevelUpPanelOpen(){
         levelUpPanel.SetActive(true);
         Time.timeScale = 0f;
@@ -51,5 +144,288 @@ public class UIController : MonoBehaviour
     public void LevelUpPanelClose(){
         levelUpPanel.SetActive(false);
         Time.timeScale = 1f;
+    }
+
+    /// <summary>
+    /// Hiển thị màn hình đếm ngược chuẩn bị khi tiếp tục trận đấu.
+    /// </summary>
+    public void ShowContinueCountdown(int secondsRemaining){
+        if (continueCountdownPanel != null && !continueCountdownPanel.activeSelf){
+            continueCountdownPanel.SetActive(true);
+        }
+        if (continueCountdownText != null){
+            continueCountdownText.text = $"GET READY\n{secondsRemaining}";
+        }
+    }
+
+    /// <summary>
+    /// Ẩn màn hình đếm ngược chuẩn bị.
+    /// </summary>
+    public void HideContinueCountdown(){
+        if (continueCountdownPanel != null){
+            continueCountdownPanel.SetActive(false);
+        }
+    }
+
+    /// <summary>
+    /// Cập nhật tên màn hiện tại trên HUD.
+    /// </summary>
+    public void UpdateStageLabel(int stageIndex, int totalStages, string stageName){
+        if (stageText != null){
+            stageText.text = $"Stage {stageIndex + 1}/{totalStages} - {stageName}";
+        }
+    }
+
+    /// <summary>
+    /// Hiện bảng Stage Clear khi hạ xong Boss màn hiện tại (còn màn tiếp theo).
+    /// </summary>
+    public void ShowStageClearPanel(int clearedStageIndex, int totalStages, string nextStageName, float survivalTime){
+        if (levelUpPanel != null) levelUpPanel.SetActive(false);
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (stageClearPanel != null) stageClearPanel.SetActive(true);
+
+        if (stageClearTitleText != null){
+            stageClearTitleText.text = $"STAGE {clearedStageIndex + 1} CLEAR!";
+        }
+        if (stageClearInfoText != null){
+            stageClearInfoText.text = $"Next: Stage {clearedStageIndex + 2}/{totalStages} - {nextStageName}\nAll upgrades reset on next stage\nTime: {LeaderboardManager.FormatTime(survivalTime)}";
+        }
+        if (stageClearPrimaryButtonText != null){
+            stageClearPrimaryButtonText.text = "Next Stage";
+        }
+    }
+
+    /// <summary>
+    /// Hiện bảng Victory khi người chơi vượt qua toàn bộ các màn.
+    /// </summary>
+    public void ShowVictoryPanel(int totalStages, GameDifficulty difficulty, float totalTime){
+        if (levelUpPanel != null) levelUpPanel.SetActive(false);
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (stageClearPanel != null) stageClearPanel.SetActive(true);
+
+        if (stageClearTitleText != null){
+            stageClearTitleText.text = "VICTORY!";
+        }
+        if (stageClearInfoText != null){
+            stageClearInfoText.text = $"All {totalStages} Stages Cleared!\nDifficulty: {difficulty}\nTotal Time: {LeaderboardManager.FormatTime(totalTime)}";
+        }
+        if (stageClearPrimaryButtonText != null){
+            stageClearPrimaryButtonText.text = "Play Again";
+        }
+    }
+
+    /// <summary>
+    /// Ẩn bảng Stage Clear / Victory.
+    /// </summary>
+    public void HideStageClearPanel(){
+        if (stageClearPanel != null){
+            stageClearPanel.SetActive(false);
+        }
+    }
+
+    public void TriggerBossEncounterVisuals(bool showWarning, string warningBanner = null){
+        CacheWarningBaseColors();
+        if (!bossCombatActive){
+            bossCombatActive = true;
+            bossEncounterElapsed = 0f;
+        }
+
+        if (showWarning && bossWarningPanel != null){
+            bossWarningRemaining = bossWarningDuration;
+            if (bossWarningText != null){
+                bossWarningText.text = string.IsNullOrEmpty(warningBanner) ? "WARNING!\nBOSS INCOMING" : warningBanner;
+            }
+            ApplyWarningAlpha(0f);
+            bossWarningPanel.SetActive(Time.timeScale > 0f);
+        }
+    }
+
+    public void TriggerPlayerBlindness(float duration){
+        CacheWarningBaseColors();
+        EnsureBlindVignetteSprite();
+        bossBlindTotalDuration = Mathf.Max(0.5f, duration);
+        bossBlindRemaining = bossBlindTotalDuration;
+
+        if (bossBlindOverlay != null){
+            if (bossBlindOverlay.sprite == null && cachedBlindVignetteSprite != null){
+                bossBlindOverlay.sprite = cachedBlindVignetteSprite;
+                bossBlindOverlay.type = UnityEngine.UI.Image.Type.Simple;
+                bossBlindOverlay.preserveAspect = false;
+            }
+            bossBlindOverlay.color = new Color(bossBlindColor.r, bossBlindColor.g, bossBlindColor.b, 0f);
+            bossBlindOverlay.gameObject.SetActive(Time.timeScale > 0f);
+        }
+        if (bossBlindText != null){
+            bossBlindText.text = "BLINDED!";
+            Color c = bossBlindTextBaseColor;
+            c.a = 0f;
+            bossBlindText.color = c;
+            bossBlindText.gameObject.SetActive(Time.timeScale > 0f);
+        }
+    }
+
+    public void ResetBossVisuals(){
+        bossCombatActive = false;
+        bossEncounterElapsed = 0f;
+        bossWarningRemaining = 0f;
+        bossBlindRemaining = 0f;
+        if (bossRedOverlay != null){
+            bossRedOverlay.gameObject.SetActive(false);
+        }
+        if (bossWarningPanel != null){
+            bossWarningPanel.SetActive(false);
+        }
+        if (bossBlindOverlay != null){
+            bossBlindOverlay.gameObject.SetActive(false);
+        }
+        if (bossBlindText != null){
+            bossBlindText.gameObject.SetActive(false);
+        }
+        if (playerSlowText != null){
+            playerSlowText.gameObject.SetActive(false);
+        }
+    }
+
+    private void EnsureBlindVignetteSprite(){
+        if (cachedBlindVignetteSprite != null) return;
+
+        const int size = 128;
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+
+        Vector2 center = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);
+        float maxRadius = size * 0.5f;
+
+        for (int y = 0; y < size; y++){
+            for (int x = 0; x < size; x++){
+                float dist = Vector2.Distance(new Vector2(x, y), center) / maxRadius;
+                float t = Mathf.SmoothStep(0.04f, 0.14f, dist);
+                float alpha = Mathf.Lerp(0.68f, 1.0f, t);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+            }
+        }
+        tex.Apply();
+        cachedBlindVignetteSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+    }
+
+    private void CacheWarningBaseColors(){
+        if (warningBaseColorsCached) return;
+        if (bossWarningPanel != null){
+            bossWarningBackground = bossWarningPanel.GetComponent<UnityEngine.UI.Image>();
+            if (bossWarningBackground != null){
+                bossWarningBgBaseColor = bossWarningBackground.color;
+            }
+        }
+        if (bossWarningText != null){
+            bossWarningTextBaseColor = bossWarningText.color;
+        }
+        if (bossBlindText != null){
+            bossBlindTextBaseColor = bossBlindText.color;
+        }
+        warningBaseColorsCached = true;
+    }
+
+    private void ApplyWarningAlpha(float alphaMultiplier){
+        float clamped = Mathf.Clamp01(alphaMultiplier);
+        if (bossWarningBackground != null){
+            Color c = bossWarningBgBaseColor;
+            c.a *= clamped;
+            bossWarningBackground.color = c;
+        }
+        if (bossWarningText != null){
+            Color c = bossWarningTextBaseColor;
+            c.a *= clamped;
+            bossWarningText.color = c;
+        }
+    }
+
+    void LateUpdate(){
+        if (!bossCombatActive && bossBlindRemaining <= 0f){
+            return;
+        }
+
+        if (Time.timeScale <= 0f){
+            if (bossRedOverlay != null && bossRedOverlay.gameObject.activeSelf){
+                bossRedOverlay.gameObject.SetActive(false);
+            }
+            if (bossWarningPanel != null && bossWarningPanel.activeSelf){
+                bossWarningPanel.SetActive(false);
+            }
+            if (bossBlindOverlay != null && bossBlindOverlay.gameObject.activeSelf){
+                bossBlindOverlay.gameObject.SetActive(false);
+            }
+            if (bossBlindText != null && bossBlindText.gameObject.activeSelf){
+                bossBlindText.gameObject.SetActive(false);
+            }
+            return;
+        }
+
+        if (bossBlindRemaining > 0f){
+            bossBlindRemaining = Mathf.Max(0f, bossBlindRemaining - Time.deltaTime);
+            if (bossBlindRemaining <= 0f){
+                if (bossBlindOverlay != null) bossBlindOverlay.gameObject.SetActive(false);
+                if (bossBlindText != null) bossBlindText.gameObject.SetActive(false);
+            } else {
+                float blindElapsed = Mathf.Max(0f, bossBlindTotalDuration - bossBlindRemaining);
+                float fadeIn = Mathf.Clamp01(blindElapsed / 0.2f);
+                float fadeOut = Mathf.Clamp01(bossBlindRemaining / 0.45f);
+                float envelope = Mathf.Min(fadeIn, fadeOut);
+
+                if (bossBlindOverlay != null){
+                    if (!bossBlindOverlay.gameObject.activeSelf){
+                        bossBlindOverlay.gameObject.SetActive(true);
+                    }
+                    bossBlindOverlay.color = new Color(bossBlindColor.r, bossBlindColor.g, bossBlindColor.b, envelope);
+                }
+                if (bossBlindText != null){
+                    if (!bossBlindText.gameObject.activeSelf){
+                        bossBlindText.gameObject.SetActive(true);
+                    }
+                    Color tc = bossBlindTextBaseColor;
+                    tc.a *= envelope;
+                    bossBlindText.color = tc;
+                }
+            }
+        }
+
+        if (!bossCombatActive){
+            return;
+        }
+
+        bossEncounterElapsed += Time.deltaTime;
+
+        if (bossRedOverlay != null){
+            if (!bossRedOverlay.gameObject.activeSelf){
+                bossRedOverlay.gameObject.SetActive(true);
+            }
+            float fadeIn = Mathf.Clamp01(bossEncounterElapsed / 0.6f);
+            float wave = 0.5f - 0.5f * Mathf.Cos(bossEncounterElapsed * bossPulseSpeed);
+            float alpha = Mathf.Lerp(bossPulseMinAlpha, bossPulseMaxAlpha, wave) * fadeIn;
+            bossRedOverlay.color = new Color(bossOverlayColor.r, bossOverlayColor.g, bossOverlayColor.b, alpha);
+        }
+
+        if (bossWarningRemaining > 0f){
+            bossWarningRemaining = Mathf.Max(0f, bossWarningRemaining - Time.deltaTime);
+            if (bossWarningRemaining <= 0f){
+                if (bossWarningPanel != null){
+                    bossWarningPanel.SetActive(false);
+                }
+                AudioController.Instance?.PlayBossMusic(false);
+            } else if (bossWarningPanel != null){
+                if (!bossWarningPanel.activeSelf){
+                    bossWarningPanel.SetActive(true);
+                }
+                float elapsed = Mathf.Max(0f, bossWarningDuration - bossWarningRemaining);
+                float envIn = Mathf.Clamp01(elapsed / 0.35f);
+                float envOut = Mathf.Clamp01(bossWarningRemaining / 0.5f);
+                float pulse = 0.78f + 0.22f * Mathf.Sin(elapsed * 6.5f);
+                ApplyWarningAlpha(Mathf.Min(envIn, envOut) * pulse);
+            }
+        } else if (bossWarningPanel != null && bossWarningPanel.activeSelf){
+            bossWarningPanel.SetActive(false);
+        }
     }
 }
