@@ -25,6 +25,7 @@ public class RunSaveData
     public List<WeaponSaveData> weapons = new List<WeaponSaveData>();
 
     public int waveNumber;
+    public bool bossSpawned;
     public List<WaveSaveData> waves = new List<WaveSaveData>();
     public List<EnemySaveData> activeEnemies = new List<EnemySaveData>();
 }
@@ -52,6 +53,7 @@ public class EnemySaveData
     public float posX;
     public float posY;
     public float health;
+    public bool isBoss;
 }
 
 public static class RunSaveManager

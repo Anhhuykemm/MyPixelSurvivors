@@ -1,4 +1,5 @@
 using System.Collections;
+using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -11,12 +12,22 @@ public class GameManager : MonoBehaviour
     public bool IsResumingRun { get; private set; }
     public bool IsCountingDown { get; private set; }
 
+    [Header("Boss Camera Zoom")]
+    [SerializeField] private float bossZoomOutAmount = 2f;
+    [SerializeField] private float bossZoomSpeed = 1.8f;
+
     private const float AutoSaveInterval = 5f;
     private RunSaveData pendingResumeData;
     private bool hasRecordedScore;
     private bool hasDied;
+    private bool hasWon;
+    private bool waitingForNextStage;
     private bool isRestarting;
     private float autoSaveTimer;
+    private CinemachineCamera gameplayCinemachineCamera;
+    private float baseOrthographicSize = 8f;
+    private float targetOrthographicSize = 8f;
+    private bool isBossZoomActive;
 
     void Awake(){
         if (Instance != null && Instance != this){
@@ -32,6 +43,10 @@ public class GameManager : MonoBehaviour
     }
 
     void Start(){
+        InitializeCamera();
+        UIController.Instance.HideStageClearPanel();
+        UIController.Instance.ResetBossVisuals();
+
         if (IsResumingRun && pendingResumeData != null){
             RestoreSavedRun(pendingResumeData);
         } else {
@@ -39,6 +54,89 @@ public class GameManager : MonoBehaviour
             Time.timeScale = 1f;
             gameActive = true;
         }
+
+        UpdateStageHud();
+    }
+
+    private void InitializeCamera(){
+        gameplayCinemachineCamera = FindFirstObjectByType<CinemachineCamera>();
+        if (gameplayCinemachineCamera != null){
+            baseOrthographicSize = gameplayCinemachineCamera.Lens.OrthographicSize;
+        } else if (Camera.main != null){
+            baseOrthographicSize = Camera.main.orthographicSize;
+        }
+        targetOrthographicSize = baseOrthographicSize;
+        isBossZoomActive = false;
+    }
+
+    private float GetCurrentOrthographicSize(){
+        if (gameplayCinemachineCamera != null){
+            return gameplayCinemachineCamera.Lens.OrthographicSize;
+        }
+        if (Camera.main != null){
+            return Camera.main.orthographicSize;
+        }
+        return baseOrthographicSize;
+    }
+
+    private void SetCameraOrthographicSize(float size){
+        if (gameplayCinemachineCamera != null){
+            var lens = gameplayCinemachineCamera.Lens;
+            lens.OrthographicSize = size;
+            gameplayCinemachineCamera.Lens = lens;
+        } else if (Camera.main != null){
+            Camera.main.orthographicSize = size;
+        }
+    }
+
+    public void OnBossEncounterStarted(bool showWarning, bool immediateZoom = false){
+        if (hasDied || hasWon) return;
+
+        isBossZoomActive = true;
+        targetOrthographicSize = baseOrthographicSize + bossZoomOutAmount;
+        if (immediateZoom){
+            SetCameraOrthographicSize(targetOrthographicSize);
+        }
+        UIController.Instance?.TriggerBossEncounterVisuals(showWarning);
+        if (showWarning){
+            AudioController.Instance?.PlayBossWarningMusic();
+        } else {
+            AudioController.Instance?.PlayBossMusic(immediateZoom);
+        }
+    }
+
+    public void EndBossEncounter(bool immediateZoomReset = false, bool restoreNormalMusic = true){
+        isBossZoomActive = false;
+        targetOrthographicSize = baseOrthographicSize;
+        if (immediateZoomReset){
+            SetCameraOrthographicSize(baseOrthographicSize);
+        }
+        UIController.Instance?.ResetBossVisuals();
+        if (restoreNormalMusic){
+            AudioController.Instance?.RestoreDefaultMusic(immediateZoomReset);
+        } else {
+            AudioController.Instance?.StopMusic(immediateZoomReset);
+        }
+    }
+
+    private void UpdateBossCameraZoom(){
+        if (gameplayCinemachineCamera == null && Camera.main == null) return;
+
+        float currentSize = GetCurrentOrthographicSize();
+        if (Mathf.Approximately(currentSize, targetOrthographicSize)) return;
+
+        float deltaTime = isBossZoomActive ? Time.deltaTime : Time.unscaledDeltaTime;
+        if (deltaTime <= 0f) return;
+
+        float nextSize = Mathf.MoveTowards(currentSize, targetOrthographicSize, bossZoomSpeed * deltaTime);
+        SetCameraOrthographicSize(nextSize);
+    }
+
+    private void UpdateStageHud(){
+        EnemySpawner spawner = FindFirstObjectByType<EnemySpawner>();
+        int totalStages = spawner != null ? spawner.TotalStages : 3;
+        string stageName = spawner != null ? spawner.CurrentStageName : "Green Meadow";
+        UIController.Instance.UpdateStageLabel(MapSelectionManager.SelectedMapIndex, totalStages, stageName);
     }
 
     private void RestoreSavedRun(RunSaveData save){
@@ -94,6 +192,8 @@ public class GameManager : MonoBehaviour
     }
 
     void Update(){
+        UpdateBossCameraZoom();
+
         if (IsCountingDown) return;
 
         if (gameActive){
@@ -113,11 +213,24 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Lưu lại tiến trình đang chơi hiện tại (chỉ lưu khi người chơi còn sống).
+    /// Lưu lại tiến trình đang chơi hiện tại (chỉ lưu khi người chơi còn sống và chưa kết thúc hành trình).
     /// </summary>
     public void SaveRunProgress(){
-        if (hasDied || isRestarting || PlayerController.Instance == null || !PlayerController.Instance.gameObject.activeSelf || PlayerController.Instance.playerHealth <= 0f){
+        if (hasDied || hasWon || isRestarting || PlayerController.Instance == null || !PlayerController.Instance.gameObject.activeSelf || PlayerController.Instance.playerHealth <= 0f){
             return;
+        }
+
+        EnemySpawner spawner = FindFirstObjectByType<EnemySpawner>();
+
+        if (waitingForNextStage){
+            waitingForNextStage = false;
+            EndBossEncounter(true);
+            int nextStage = MapSelectionManager.SelectedMapIndex + 1;
+            MapSelectionManager.SelectedMapIndex = nextStage;
+            PlayerController.Instance.ResetForNewStage();
+            if (spawner != null){
+                spawner.LoadStage(nextStage);
+            }
         }
 
         RunSaveData data = new RunSaveData
@@ -131,7 +244,6 @@ public class GameManager : MonoBehaviour
 
         PlayerController.Instance.CaptureSaveData(data);
 
-        EnemySpawner spawner = FindFirstObjectByType<EnemySpawner>();
         if (spawner != null){
             spawner.CaptureSaveData(data);
         }
@@ -139,10 +251,81 @@ public class GameManager : MonoBehaviour
         RunSaveManager.SaveRun(data);
     }
 
+    /// <summary>
+    /// Xử lý khi hạ gục Boss màn hiện tại: hiện bảng qua màn hoặc bảng Chiến thắng ở màn cuối.
+    /// </summary>
+    public void OnStageCleared(){
+        if (hasDied || hasWon || waitingForNextStage) return;
+
+        EndBossEncounter(false);
+        gameActive = false;
+        Time.timeScale = 0f;
+
+        EnemySpawner spawner = FindFirstObjectByType<EnemySpawner>();
+        int currentStage = MapSelectionManager.SelectedMapIndex;
+        int totalStages = spawner != null ? spawner.TotalStages : 3;
+
+        if (currentStage + 1 < totalStages){
+            waitingForNextStage = true;
+            string nextName = spawner != null ? spawner.GetStageName(currentStage + 1) : $"Stage {currentStage + 2}";
+            UIController.Instance.ShowStageClearPanel(currentStage, totalStages, nextName, gameTime);
+        } else {
+            hasWon = true;
+            RunSaveManager.ClearSave();
+            if (!hasRecordedScore){
+                hasRecordedScore = true;
+                LeaderboardManager.RecordTime(gameTime, MapSelectionManager.SelectedDifficulty);
+            }
+            UIController.Instance.ShowVictoryPanel(totalStages, MapSelectionManager.SelectedDifficulty, gameTime);
+        }
+    }
+
+    /// <summary>
+    /// Nút chính trên bảng Stage Clear / Victory (Next Stage hoặc Play Again).
+    /// </summary>
+    public void OnStageClearPrimaryAction(){
+        if (hasWon){
+            Restart();
+            return;
+        }
+
+        if (waitingForNextStage){
+            AdvanceToNextStage();
+        }
+    }
+
+    /// <summary>
+    /// Chuyển sang màn tiếp theo và reset toàn bộ nâng cấp của người chơi.
+    /// </summary>
+    public void AdvanceToNextStage(){
+        waitingForNextStage = false;
+        EndBossEncounter(true);
+        EnemySpawner spawner = FindFirstObjectByType<EnemySpawner>();
+        int totalStages = spawner != null ? spawner.TotalStages : 3;
+        int nextStage = Mathf.Clamp(MapSelectionManager.SelectedMapIndex + 1, 0, totalStages - 1);
+
+        MapSelectionManager.SelectedMapIndex = nextStage;
+        UIController.Instance.HideStageClearPanel();
+
+        if (PlayerController.Instance != null){
+            PlayerController.Instance.ResetForNewStage();
+        }
+        if (spawner != null){
+            spawner.LoadStage(nextStage);
+        }
+
+        UpdateStageHud();
+        Time.timeScale = 1f;
+        gameActive = true;
+        SaveRunProgress();
+    }
+
     public void GameOver(){
         hasDied = true;
         gameActive = false;
         IsCountingDown = false;
+        waitingForNextStage = false;
+        EndBossEncounter(false, false);
         RunSaveManager.ClearSave();
 
         if (!hasRecordedScore){
@@ -160,13 +343,15 @@ public class GameManager : MonoBehaviour
 
     public void Restart(){
         isRestarting = true;
+        EndBossEncounter(true);
         Time.timeScale = 1f;
+        MapSelectionManager.SelectedMapIndex = 0;
         RunSaveManager.ClearSave();
         SceneManager.LoadScene("Game");
     }
 
     public void Pause(){
-        if (IsCountingDown || hasDied) return;
+        if (IsCountingDown || hasDied || hasWon || waitingForNextStage) return;
 
         if (UIController.Instance.levelUpPanel.activeSelf == false){
             if (
@@ -186,14 +371,14 @@ public class GameManager : MonoBehaviour
     }
 
     public void QuitGame(){
-        if (!hasDied && !isRestarting){
+        if (!hasDied && !hasWon && !isRestarting){
             SaveRunProgress();
         }
         Application.Quit();
     }
 
     public void GoToMainMenu(){
-        if (!hasDied && !isRestarting){
+        if (!hasDied && !hasWon && !isRestarting){
             SaveRunProgress();
         }
         SceneManager.LoadScene("Main Menu");
@@ -201,13 +386,13 @@ public class GameManager : MonoBehaviour
     }
 
     private void OnApplicationPause(bool pauseStatus){
-        if (pauseStatus && !hasDied && !isRestarting){
+        if (pauseStatus && !hasDied && !hasWon && !isRestarting){
             SaveRunProgress();
         }
     }
 
     private void OnApplicationQuit(){
-        if (!hasDied && !isRestarting){
+        if (!hasDied && !hasWon && !isRestarting){
             SaveRunProgress();
         }
     }

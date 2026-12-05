@@ -47,6 +47,18 @@ public class Weapon : MonoBehaviour
             }
         }
     }
+
+    /// <summary>
+    /// Reset cấp vũ khí, bộ đếm hồi chiêu và xóa toàn bộ hiệu ứng/đạn con khi chuyển màn mới.
+    /// </summary>
+    public virtual void ResetWeaponState()
+    {
+        weaponLevel = 0;
+        for (int i = transform.childCount - 1; i >= 0; i--)
+        {
+            Destroy(transform.GetChild(i).gameObject);
+        }
+    }
 }
 
 [System.Serializable]

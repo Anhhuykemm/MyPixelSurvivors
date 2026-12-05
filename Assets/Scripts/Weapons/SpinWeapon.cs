@@ -21,4 +21,10 @@ public class SpinWeapon : Weapon
 
         }
     }
+
+    public override void ResetWeaponState()
+    {
+        base.ResetWeaponState();
+        spawnCounter = 0f;
+    }
 }

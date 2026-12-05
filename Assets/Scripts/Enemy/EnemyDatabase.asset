@@ -41,7 +41,7 @@ MonoBehaviour:
     baseExperience: 4
     pushTime: 0.5
   - enemyId: energy_enemy
-    enemyName: Energy Mage
+    enemyName: Ninjask
     enemyPrefab: {fileID: 6538475915261814342, guid: 79f4d8bcf2c205e4d964112dfaec7e4c, type: 3}
     destroyEffect: {fileID: 3655094787856938160, guid: 0ca0953cc88af3549bb5bc3445920d28, type: 3}
     baseHealth: 10
@@ -53,7 +53,7 @@ MonoBehaviour:
     enemyName: Boss 1
     enemyPrefab: {fileID: 9166857696172220877, guid: f7689c3f70a8d49469dc5e4c1082f5c7, type: 3}
     destroyEffect: {fileID: 3655094787856938160, guid: 0ca0953cc88af3549bb5bc3445920d28, type: 3}
-    baseHealth: 35
+    baseHealth: 650
     baseMoveSpeed: 0.45
     baseDamage: 2.5
     baseExperience: 25

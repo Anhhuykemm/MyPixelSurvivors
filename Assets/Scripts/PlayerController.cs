@@ -33,6 +33,24 @@ public class PlayerController : MonoBehaviour
 
     private readonly List<Weapon> weaponCatalog = new List<Weapon>();
     private bool hasRestoredFromSave;
+    private float baseMaxHealth;
+    private float baseMoveSpeed;
+    private Vector3 initialSpawnPosition;
+    private Collider2D bodyCollider;
+    private SpriteRenderer bodySpriteRenderer;
+
+    /// <summary>
+    /// Tâm phần thân của người chơi để đạn quái vật nhắm trúng thân thay vì chân.
+    /// </summary>
+    public Vector3 BodyCenter
+    {
+        get
+        {
+            if (bodyCollider != null && bodyCollider.enabled) return bodyCollider.bounds.center;
+            if (bodySpriteRenderer != null && bodySpriteRenderer.enabled) return bodySpriteRenderer.bounds.center;
+            return transform.position;
+        }
+    }
     
     void Awake(){
         if (Instance != null && Instance != this){
@@ -40,6 +58,11 @@ public class PlayerController : MonoBehaviour
         } else {
             Instance = this;
         }
+        bodyCollider = GetComponent<Collider2D>();
+        bodySpriteRenderer = GetComponent<SpriteRenderer>();
+        baseMaxHealth = playerMaxHealth;
+        baseMoveSpeed = moveSpeed;
+        initialSpawnPosition = transform.position;
         EnsureWeaponCatalog();
     }
 
@@ -215,16 +238,7 @@ public class PlayerController : MonoBehaviour
             rb.linearVelocity = Vector2.zero;
         }
 
-        Camera mainCam = Camera.main;
-        if (mainCam != null){
-            mainCam.transform.position = new Vector3(newPos.x, newPos.y, mainCam.transform.position.z);
-        }
-
-        CinemachineCamera cmCam = FindFirstObjectByType<CinemachineCamera>();
-        if (cmCam != null){
-            Vector3 cmPos = new Vector3(newPos.x, newPos.y, cmCam.transform.position.z);
-            cmCam.ForceCameraPosition(cmPos, cmCam.transform.rotation);
-        }
+        SnapCamerasToPosition(newPos);
 
         playerMaxHealth = Mathf.Max(1f, save.playerMaxHealth);
         playerHealth = Mathf.Clamp(save.playerHealth, 1f, playerMaxHealth);
@@ -294,6 +308,66 @@ public class PlayerController : MonoBehaviour
         weapon.gameObject.SetActive(true);
         activeWeapons.Add(weapon);
         inactiveWeapons.Remove(weapon);
+    }
+
+    /// <summary>
+    /// Reset toàn bộ nâng cấp (máu, tốc độ, kinh nghiệm, level và tất cả vũ khí) khi bước sang màn mới.
+    /// </summary>
+    public void ResetForNewStage(){
+        InitializePlayerLevels();
+        EnsureWeaponCatalog();
+
+        transform.position = initialSpawnPosition;
+        if (rb != null){
+            rb.position = new Vector2(initialSpawnPosition.x, initialSpawnPosition.y);
+            rb.linearVelocity = Vector2.zero;
+        }
+        SnapCamerasToPosition(initialSpawnPosition);
+
+        playerMaxHealth = baseMaxHealth;
+        playerHealth = baseMaxHealth;
+        moveSpeed = baseMoveSpeed;
+        currentLevel = 1;
+        experience = 0;
+        immunityTimer = 0f;
+        isImmune = false;
+        playerMoveDirection = Vector3.zero;
+        lastMoveDirection = new Vector3(0, -1);
+
+        inactiveWeapons.Clear();
+        activeWeapons.Clear();
+        maxLevelWeapons.Clear();
+        upgradeableWeapons.Clear();
+
+        for (int i = 0; i < weaponCatalog.Count; i++){
+            Weapon weapon = weaponCatalog[i];
+            if (weapon == null) continue;
+
+            weapon.ApplyWeaponData();
+            weapon.ResetWeaponState();
+            weapon.gameObject.SetActive(false);
+            inactiveWeapons.Add(weapon);
+        }
+
+        if (inactiveWeapons.Count > 0){
+            AddWeapon(Random.Range(0, inactiveWeapons.Count));
+        }
+
+        UIController.Instance.UpdateHealthSlider();
+        UIController.Instance.UpdateExperienceSlider();
+    }
+
+    private void SnapCamerasToPosition(Vector3 targetPos){
+        Camera mainCam = Camera.main;
+        if (mainCam != null){
+            mainCam.transform.position = new Vector3(targetPos.x, targetPos.y, mainCam.transform.position.z);
+        }
+
+        CinemachineCamera cmCam = FindFirstObjectByType<CinemachineCamera>();
+        if (cmCam != null){
+            Vector3 cmPos = new Vector3(targetPos.x, targetPos.y, cmCam.transform.position.z);
+            cmCam.ForceCameraPosition(cmPos, cmCam.transform.rotation);
+        }
     }
 
     public void IncreaseMaxHealth(int value){

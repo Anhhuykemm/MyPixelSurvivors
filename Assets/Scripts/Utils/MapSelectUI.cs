@@ -49,15 +49,13 @@ public class MapSelectUI : MonoBehaviour
 
     private void RefreshVisuals()
     {
-        int mapIdx = MapSelectionManager.SelectedMapIndex;
         int diffIdx = (int)MapSelectionManager.SelectedDifficulty;
 
-        UpdateButtonGroup(mapButtons, mapIdx);
         UpdateButtonGroup(difficultyButtons, diffIdx);
 
         if (summaryText != null)
         {
-            summaryText.text = $"{MapNames[mapIdx]}  |  {DifficultyNames[diffIdx]}";
+            summaryText.text = $"Difficulty: {DifficultyNames[diffIdx]}  |  Stages: 1 -> 2 -> 3";
         }
     }
 

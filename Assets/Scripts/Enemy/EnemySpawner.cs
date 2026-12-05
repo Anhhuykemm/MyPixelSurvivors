@@ -37,6 +37,11 @@ public class EnemySpawner : MonoBehaviour
     private readonly List<WaveRuntime> runtimeWaves = new List<WaveRuntime>();
     private bool hasRestoredFromSave;
 
+    public int TotalStages => availableMaps != null && availableMaps.Count > 0 ? availableMaps.Count : 1;
+    public string CurrentStageName => currentMap != null && !string.IsNullOrEmpty(currentMap.mapName) ? currentMap.mapName : "Stage";
+    public bool BossSpawned { get; private set; }
+    public bool StageCleared { get; private set; }
+
     void Start()
     {
         if (hasRestoredFromSave || (GameManager.Instance != null && GameManager.Instance.IsResumingRun))
@@ -45,7 +50,19 @@ public class EnemySpawner : MonoBehaviour
         }
 
         int selectedIndex = MapSelectionManager.SelectedMapIndex;
-        LoadMap(ResolveMapData(selectedIndex), selectedIndex);
+        LoadStage(selectedIndex);
+    }
+
+    public void LoadStage(int stageIndex)
+    {
+        int clampedIndex = Mathf.Clamp(stageIndex, 0, Mathf.Max(0, TotalStages - 1));
+        LoadMap(ResolveMapData(clampedIndex), clampedIndex);
+    }
+
+    public string GetStageName(int stageIndex)
+    {
+        MapDataSO map = ResolveMapData(stageIndex);
+        return map != null && !string.IsNullOrEmpty(map.mapName) ? map.mapName : $"Stage {stageIndex + 1}";
     }
 
     private MapDataSO ResolveMapData(int mapIndex)
@@ -66,6 +83,8 @@ public class EnemySpawner : MonoBehaviour
         currentMap = mapData;
         runtimeWaves.Clear();
         waveNumber = 0;
+        BossSpawned = false;
+        StageCleared = false;
 
         if (currentMap == null) return;
 
@@ -91,7 +110,7 @@ public class EnemySpawner : MonoBehaviour
 
     void Update()
     {
-        if (Time.timeScale <= 0f) return;
+        if (Time.timeScale <= 0f || StageCleared || BossSpawned) return;
         if (PlayerController.Instance == null || !PlayerController.Instance.gameObject.activeSelf) return;
 
         if (currentMap != null && runtimeWaves.Count > 0)
@@ -102,6 +121,15 @@ public class EnemySpawner : MonoBehaviour
         {
             UpdateLegacyWaves();
         }
+    }
+
+    private bool IsBossWave(int index)
+    {
+        if (index < 0 || index >= runtimeWaves.Count) return false;
+
+        string id = runtimeWaves[index].config != null ? runtimeWaves[index].config.enemyId : string.Empty;
+        bool hasBossId = !string.IsNullOrEmpty(id) && id.IndexOf("boss", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        return hasBossId || index == runtimeWaves.Count - 1;
     }
 
     private void UpdateMapWaves()
@@ -117,6 +145,16 @@ public class EnemySpawner : MonoBehaviour
 
         if (activeWave.spawnedEnemyCount >= activeWave.config.enemiesPerWave)
         {
+            if (IsBossWave(waveNumber))
+            {
+                if (!BossSpawned)
+                {
+                    BossSpawned = true;
+                    GameManager.Instance?.OnBossEncounterStarted(true);
+                }
+                return;
+            }
+
             activeWave.spawnedEnemyCount = 0;
             if (activeWave.currentSpawnInterval > 0.15f)
             {
@@ -179,14 +217,66 @@ public class EnemySpawner : MonoBehaviour
             return;
         }
 
+        bool spawnAsBoss = IsBossWave(waveNumber);
         GameObject enemyObj = Instantiate(prefab, RandomSpawnPoint(), transform.rotation);
         if (enemyObj.TryGetComponent(out Enemy enemy))
         {
             enemy.SetEnemyId(wave.config.enemyId);
+            enemy.SetIsBoss(spawnAsBoss);
             enemy.Init(stats);
         }
 
         wave.spawnedEnemyCount++;
+    }
+
+    /// <summary>
+    /// Được gọi khi Boss bị tiêu diệt; kiểm tra nếu hết Boss thì báo GameManager qua màn.
+    /// </summary>
+    public void NotifyBossDefeated(Enemy defeatedBoss)
+    {
+        if (StageCleared) return;
+
+        Enemy[] active = FindObjectsByType<Enemy>(FindObjectsSortMode.None);
+        for (int i = 0; i < active.Length; i++)
+        {
+            Enemy enemy = active[i];
+            if (enemy != null && enemy != defeatedBoss && !enemy.IsDead && enemy.IsBoss && enemy.CurrentHealth > 0f)
+            {
+                return;
+            }
+        }
+
+        StageCleared = true;
+        ClearAllActiveEnemiesAndProjectiles();
+
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.OnStageCleared();
+        }
+    }
+
+    /// <summary>
+    /// Dọn sạch toàn bộ quái và đạn quái còn sót trên sân khi qua màn.
+    /// </summary>
+    public void ClearAllActiveEnemiesAndProjectiles()
+    {
+        Enemy[] activeEnemies = FindObjectsByType<Enemy>(FindObjectsSortMode.None);
+        for (int i = 0; i < activeEnemies.Length; i++)
+        {
+            if (activeEnemies[i] != null)
+            {
+                Destroy(activeEnemies[i].gameObject);
+            }
+        }
+
+        EnemyProjectile[] projectiles = FindObjectsByType<EnemyProjectile>(FindObjectsSortMode.None);
+        for (int i = 0; i < projectiles.Length; i++)
+        {
+            if (projectiles[i] != null)
+            {
+                Destroy(projectiles[i].gameObject);
+            }
+        }
     }
 
     /// <summary>
@@ -197,6 +287,7 @@ public class EnemySpawner : MonoBehaviour
         if (data == null) return;
 
         data.waveNumber = waveNumber;
+        data.bossSpawned = BossSpawned;
         data.waves.Clear();
         for (int i = 0; i < runtimeWaves.Count; i++)
         {
@@ -213,7 +304,7 @@ public class EnemySpawner : MonoBehaviour
         for (int i = 0; i < active.Length; i++)
         {
             Enemy enemy = active[i];
-            if (enemy != null && enemy.gameObject.activeInHierarchy && !string.IsNullOrEmpty(enemy.EnemyId) && enemy.CurrentHealth > 0f)
+            if (enemy != null && enemy.gameObject.activeInHierarchy && !enemy.IsDead && !string.IsNullOrEmpty(enemy.EnemyId) && enemy.CurrentHealth > 0f)
             {
                 Vector3 pos = enemy.transform.position;
                 data.activeEnemies.Add(new EnemySaveData
@@ -221,7 +312,8 @@ public class EnemySpawner : MonoBehaviour
                     enemyId = enemy.EnemyId,
                     posX = pos.x,
                     posY = pos.y,
-                    health = enemy.CurrentHealth
+                    health = enemy.CurrentHealth,
+                    isBoss = enemy.IsBoss
                 });
             }
         }
@@ -235,7 +327,7 @@ public class EnemySpawner : MonoBehaviour
         if (save == null) return;
 
         hasRestoredFromSave = true;
-        LoadMap(ResolveMapData(save.mapIndex), save.mapIndex);
+        LoadStage(save.mapIndex);
 
         if (runtimeWaves.Count > 0 && save.waves != null)
         {
@@ -249,23 +341,34 @@ public class EnemySpawner : MonoBehaviour
             }
         }
 
-        if (save.activeEnemies == null) return;
-
-        for (int i = 0; i < save.activeEnemies.Count; i++)
+        bool restoredAnyBoss = false;
+        if (save.activeEnemies != null)
         {
-            EnemySaveData enemyData = save.activeEnemies[i];
-            if (!TryBuildScaledEnemy(enemyData.enemyId, out GameObject prefab, out EnemyRuntimeStats stats))
+            for (int i = 0; i < save.activeEnemies.Count; i++)
             {
-                continue;
-            }
+                EnemySaveData enemyData = save.activeEnemies[i];
+                if (!TryBuildScaledEnemy(enemyData.enemyId, out GameObject prefab, out EnemyRuntimeStats stats))
+                {
+                    continue;
+                }
 
-            stats.health = Mathf.Max(0.1f, enemyData.health);
-            GameObject enemyObj = Instantiate(prefab, new Vector3(enemyData.posX, enemyData.posY, 0f), transform.rotation);
-            if (enemyObj.TryGetComponent(out Enemy enemy))
-            {
-                enemy.SetEnemyId(enemyData.enemyId);
-                enemy.Init(stats);
+                stats.health = Mathf.Max(0.1f, enemyData.health);
+                GameObject enemyObj = Instantiate(prefab, new Vector3(enemyData.posX, enemyData.posY, 0f), transform.rotation);
+                if (enemyObj.TryGetComponent(out Enemy enemy))
+                {
+                    bool bossFlag = enemyData.isBoss || (!string.IsNullOrEmpty(enemyData.enemyId) && enemyData.enemyId.IndexOf("boss", System.StringComparison.OrdinalIgnoreCase) >= 0);
+                    enemy.SetEnemyId(enemyData.enemyId);
+                    enemy.SetIsBoss(bossFlag);
+                    enemy.Init(stats);
+                    if (bossFlag) restoredAnyBoss = true;
+                }
             }
+        }
+
+        BossSpawned = save.bossSpawned && restoredAnyBoss;
+        if (BossSpawned)
+        {
+            GameManager.Instance?.OnBossEncounterStarted(false, true);
         }
     }
 

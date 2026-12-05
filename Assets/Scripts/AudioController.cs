@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections;
+using UnityEngine;
 using UnityEngine.Audio;
 
 public class AudioController : MonoBehaviour
@@ -12,6 +13,11 @@ public class AudioController : MonoBehaviour
 
     [Header("Music Source")]
     public AudioSource musicSource;
+    [SerializeField] private AudioClip bossWarningClip;
+    [SerializeField] private AudioClip bossMusicClip;
+    [SerializeField] private float musicFadeDuration = 0.4f;
+    [SerializeField] private float bossWarningVolumeScale = 1.25f;
+    [SerializeField] private float bossMusicVolumeScale = 1f;
 
     [Header("SFX Sources")]
     public AudioSource pause;
@@ -26,6 +32,13 @@ public class AudioController : MonoBehaviour
     public AudioSource directionalWeaponHit;
     public AudioSource gameOver;
 
+    private AudioClip defaultMusicClip;
+    private float baseMusicVolume = 0.403f;
+    private bool isBossWarningActive;
+    private bool isBossMusicActive;
+    private bool pausedWarningClip;
+    private Coroutine musicTransitionRoutine;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -34,6 +47,12 @@ public class AudioController : MonoBehaviour
             return;
         }
         Instance = this;
+
+        if (musicSource != null)
+        {
+            defaultMusicClip = musicSource.clip;
+            baseMusicVolume = musicSource.volume;
+        }
     }
 
     private void Start()
@@ -67,6 +86,149 @@ public class AudioController : MonoBehaviour
         if (sound == null) return;
         sound.Stop();
         sound.Play();
+    }
+
+    private void Update()
+    {
+        if (!isBossWarningActive || musicSource == null) return;
+
+        if (Time.timeScale <= 0f)
+        {
+            if (musicSource.isPlaying)
+            {
+                musicSource.Pause();
+                pausedWarningClip = true;
+            }
+        }
+        else if (pausedWarningClip)
+        {
+            musicSource.UnPause();
+            pausedWarningClip = false;
+        }
+    }
+
+    public void PlayBossWarningMusic()
+    {
+        if (musicSource == null) return;
+        if (bossWarningClip == null)
+        {
+            PlayBossMusic(false);
+            return;
+        }
+
+        isBossWarningActive = true;
+        isBossMusicActive = false;
+        pausedWarningClip = false;
+        float targetVolume = Mathf.Clamp01(baseMusicVolume * bossWarningVolumeScale);
+        StartMusicTransition(bossWarningClip, targetVolume, false, true);
+    }
+
+    public void PlayBossMusic(bool immediate = false)
+    {
+        if (musicSource == null || bossMusicClip == null) return;
+        isBossWarningActive = false;
+        pausedWarningClip = false;
+        if (isBossMusicActive && musicTransitionRoutine == null && musicSource.clip == bossMusicClip && musicSource.isPlaying) return;
+
+        isBossMusicActive = true;
+        float targetVolume = Mathf.Clamp01(baseMusicVolume * bossMusicVolumeScale);
+        StartMusicTransition(bossMusicClip, targetVolume, immediate, true);
+    }
+
+    public void RestoreDefaultMusic(bool immediate = false)
+    {
+        if (musicSource == null) return;
+        isBossWarningActive = false;
+        isBossMusicActive = false;
+        pausedWarningClip = false;
+        if (defaultMusicClip == null) return;
+        if (musicTransitionRoutine == null && musicSource.clip == defaultMusicClip && musicSource.isPlaying) return;
+
+        StartMusicTransition(defaultMusicClip, baseMusicVolume, immediate, true);
+    }
+
+    public void StopMusic(bool immediate = false)
+    {
+        if (musicSource == null) return;
+        isBossWarningActive = false;
+        isBossMusicActive = false;
+        pausedWarningClip = false;
+        StartMusicTransition(null, 0f, immediate, false);
+    }
+
+    private void StartMusicTransition(AudioClip nextClip, float targetVolume, bool immediate, bool loopClip)
+    {
+        if (musicTransitionRoutine != null)
+        {
+            StopCoroutine(musicTransitionRoutine);
+            musicTransitionRoutine = null;
+        }
+
+        musicSource.UnPause();
+
+        if (immediate || musicFadeDuration <= 0.01f || !gameObject.activeInHierarchy)
+        {
+            musicSource.Stop();
+            if (nextClip != null)
+            {
+                musicSource.clip = nextClip;
+                musicSource.loop = loopClip;
+                musicSource.time = 0f;
+                musicSource.volume = targetVolume;
+                musicSource.Play();
+            }
+            else
+            {
+                musicSource.volume = baseMusicVolume;
+            }
+            return;
+        }
+
+        musicTransitionRoutine = StartCoroutine(TransitionMusicRoutine(nextClip, targetVolume, loopClip));
+    }
+
+    private IEnumerator TransitionMusicRoutine(AudioClip nextClip, float targetVolume, bool loopClip)
+    {
+        float halfDuration = musicFadeDuration * 0.5f;
+        float startVolume = musicSource.volume;
+
+        if (musicSource.isPlaying && startVolume > 0.001f)
+        {
+            float elapsed = 0f;
+            while (elapsed < halfDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                musicSource.volume = Mathf.Lerp(startVolume, 0f, Mathf.Clamp01(elapsed / halfDuration));
+                yield return null;
+            }
+        }
+
+        musicSource.Stop();
+
+        if (nextClip != null)
+        {
+            musicSource.clip = nextClip;
+            musicSource.loop = loopClip;
+            musicSource.time = 0f;
+            musicSource.volume = 0f;
+            musicSource.Play();
+
+            float elapsed = 0f;
+            while (elapsed < halfDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                musicSource.volume = Mathf.Lerp(0f, targetVolume, Mathf.Clamp01(elapsed / halfDuration));
+                yield return null;
+            }
+
+            musicSource.volume = targetVolume;
+        }
+        else
+        {
+            musicSource.volume = baseMusicVolume;
+        }
+
+        musicTransitionRoutine = null;
     }
 
     public void PlayModifiedSound(AudioSource sound)

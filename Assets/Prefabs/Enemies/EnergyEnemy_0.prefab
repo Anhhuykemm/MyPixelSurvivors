@@ -31,7 +31,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -7.2, y: -0.32, z: 0}
-  m_LocalScale: {x: 1.8025, y: 2.041, z: 1}
+  m_LocalScale: {x: 1.35, y: 1.35, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -80,12 +80,12 @@ SpriteRenderer:
   m_SortingLayerID: 1919248021
   m_SortingLayer: 3
   m_SortingOrder: 0
-  m_Sprite: {fileID: 6779542824716074411, guid: cccf97eb49eb1f542804e222cd062197, type: 3}
+  m_Sprite: {fileID: 710000000000000000, guid: b090b0410472448abece2bf6123057fb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 0.40625, y: 0.5625}
+  m_Size: {x: 1.03125, y: 1.0625}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -105,7 +105,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   spriteRenderer: {fileID: 2318161001060615152}
   rb: {fileID: 5673563306891032052}
-  invertFlipX: 1
+  invertFlipX: 0
   moveSpeed: 1.2
   damage: 1
   health: 10
@@ -113,7 +113,7 @@ MonoBehaviour:
   pushTime: 0.4
   isRanged: 1
   projectilePrefab: {fileID: 1000000001, guid: 140deb72ed6e44fca59e48e98b978b00, type: 3}
-  attackRange: 4.5
+  attackRange: 6.2
   fireInterval: 2.8
   projectileSpeed: 4.5
   firePoint: {fileID: 0}
@@ -179,8 +179,8 @@ CapsuleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0.28125}
-  m_Size: {x: 0.40625006, y: 0.5625}
+  m_Offset: {x: 0, y: 0.47}
+  m_Size: {x: 0.5, y: 0.55}
   m_Direction: 1
 --- !u!95 &7562458295639664319
 Animator:
@@ -192,7 +192,7 @@ Animator:
   m_GameObject: {fileID: 6538475915261814342}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 18e559832b4e9a4468471a886f91e352, type: 2}
+  m_Controller: {fileID: 9100000, guid: 23197f5733dc46979687eaf1b3c87b35, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0

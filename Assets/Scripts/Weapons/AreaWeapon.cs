@@ -16,4 +16,10 @@ public class AreaWeapon : Weapon
             Instantiate(prefab, transform.position, transform.rotation, transform);
         }
     }
+
+    public override void ResetWeaponState()
+    {
+        base.ResetWeaponState();
+        spawnCounter = 0f;
+    }
 }

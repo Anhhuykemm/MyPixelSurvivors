@@ -52,7 +52,7 @@ public class MenuManager : MonoBehaviour
 
         if (continueButtonText != null){
             continueButtonText.text = hasSave
-                ? $"Continue ({LeaderboardManager.FormatTime(savedRun.gameTime)})"
+                ? $"Continue (Stage {savedRun.mapIndex + 1} - {LeaderboardManager.FormatTime(savedRun.gameTime)})"
                 : "Continue";
             continueButtonText.color = hasSave
                 ? Color.white
@@ -76,6 +76,7 @@ public class MenuManager : MonoBehaviour
         if (RunSaveManager.TryLoad(out RunSaveData abandonedRun) && abandonedRun.gameTime > 0f){
             LeaderboardManager.RecordTime(abandonedRun.gameTime, (GameDifficulty)abandonedRun.difficulty);
         }
+        MapSelectionManager.SelectedMapIndex = 0;
         RunSaveManager.ClearSave();
         SceneManager.LoadScene("Game");
     }
