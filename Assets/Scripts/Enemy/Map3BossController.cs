@@ -13,7 +13,7 @@ public enum Map3BossSkillType
 /// <summary>
 /// Bộ kỹ năng riêng cho Boss Map 3 (Blaziken): Bắn cầu lửa, Vận khí tăng tốc + Đấm liên hoàn, Hào quang thiêu đốt và Gầm làm chậm.
 /// </summary>
-public class Map3BossController : MonoBehaviour
+public class Map3BossController : MonoBehaviour, IBossController
 {
     private const int StateIdle = 0;
     private const int StateRun = 1;

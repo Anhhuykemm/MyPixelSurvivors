@@ -36,7 +36,7 @@ MonoBehaviour:
   - enemyId: energy_enemy
     initialSpawnInterval: 1.7
     enemiesPerWave: 10
-  - enemyId: boss1
+  - enemyId: boss2
     initialSpawnInterval: 1.2
     enemiesPerWave: 1
   enemyOverrides: []

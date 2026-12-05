@@ -34,8 +34,12 @@ public class EnemySpawner : MonoBehaviour
     public Transform minPos;
     public Transform maxPos;
 
+    [Header("Boss Defeat Flow")]
+    [SerializeField] private float bossDefeatClearDelay = 1.05f;
+
     private readonly List<WaveRuntime> runtimeWaves = new List<WaveRuntime>();
     private bool hasRestoredFromSave;
+    private Coroutine bossClearRoutine;
 
     public int TotalStages => availableMaps != null && availableMaps.Count > 0 ? availableMaps.Count : 1;
     public string CurrentStageName => currentMap != null && !string.IsNullOrEmpty(currentMap.mapName) ? currentMap.mapName : "Stage";
@@ -80,6 +84,12 @@ public class EnemySpawner : MonoBehaviour
     /// </summary>
     public void LoadMap(MapDataSO mapData, int mapIndex = 0)
     {
+        if (bossClearRoutine != null)
+        {
+            StopCoroutine(bossClearRoutine);
+            bossClearRoutine = null;
+        }
+
         currentMap = mapData;
         runtimeWaves.Clear();
         waveNumber = 0;
@@ -111,6 +121,16 @@ public class EnemySpawner : MonoBehaviour
     void Update()
     {
 #if UNITY_EDITOR
+        if (Input.GetKeyDown(KeyCode.F7))
+        {
+            TestBoss2Now();
+            return;
+        }
+        if (Input.GetKeyDown(KeyCode.F8))
+        {
+            TestBoss1Now();
+            return;
+        }
         if (Input.GetKeyDown(KeyCode.F9))
         {
             TestBoss3Now();
@@ -119,6 +139,7 @@ public class EnemySpawner : MonoBehaviour
 #endif
 
         if (Time.timeScale <= 0f || StageCleared || BossSpawned) return;
+        if (GameManager.Instance != null && GameManager.Instance.IsTransitioningStage) return;
         if (PlayerController.Instance == null || !PlayerController.Instance.gameObject.activeSelf) return;
 
         if (currentMap != null && runtimeWaves.Count > 0)
@@ -256,11 +277,29 @@ public class EnemySpawner : MonoBehaviour
 
         StageCleared = true;
         ClearAllActiveEnemiesAndProjectiles();
+        GameManager.Instance?.EndBossEncounter(false, false);
 
         if (GameManager.Instance != null)
         {
-            GameManager.Instance.OnStageCleared();
+            if (bossClearRoutine != null)
+            {
+                StopCoroutine(bossClearRoutine);
+            }
+            bossClearRoutine = StartCoroutine(DelayedStageClearRoutine());
         }
+    }
+
+    private System.Collections.IEnumerator DelayedStageClearRoutine()
+    {
+        float delay = Mathf.Max(0f, bossDefeatClearDelay);
+        if (delay > 0f)
+        {
+            yield return new WaitForSeconds(delay);
+        }
+
+        bossClearRoutine = null;
+        if (this == null || !gameObject.activeInHierarchy) yield break;
+        GameManager.Instance?.OnStageCleared();
     }
 
     /// <summary>
@@ -404,18 +443,45 @@ public class EnemySpawner : MonoBehaviour
 
 #if UNITY_EDITOR
     /// <summary>
+    /// Phím tắt test nhanh Boss 1 (Stage 1) để xem luồng chuyển sang Map 2 trong Unity Editor.
+    /// </summary>
+    [ContextMenu("Test Boss 1 Ngay (F8)")]
+    public void TestBoss1Now()
+    {
+        JumpToEditorBossTest(0, "Boss 1");
+    }
+
+    /// <summary>
+    /// Phím tắt test nhanh Boss 2 (Gardevoir - Stage 2) trong Unity Editor.
+    /// </summary>
+    [ContextMenu("Test Boss 2 Ngay (F7)")]
+    public void TestBoss2Now()
+    {
+        JumpToEditorBossTest(1, "Boss 2 (Gardevoir)");
+    }
+
+    /// <summary>
     /// Phím tắt test nhanh Boss 3 ngay trong Unity Editor (không ảnh hưởng bản build).
     /// </summary>
     [ContextMenu("Test Boss 3 Ngay (F9)")]
     public void TestBoss3Now()
     {
+        JumpToEditorBossTest(2, "Boss 3 (Blaziken)");
+    }
+
+    private void JumpToEditorBossTest(int requestedStage, string bossLabel)
+    {
         if (!Application.isPlaying)
         {
-            Debug.LogWarning("[EnemySpawner] Hãy bấm Play (▶) trước rồi mới chạy Test Boss 3 Ngay.");
+            Debug.LogWarning("[EnemySpawner] Hãy bấm Play (▶) trước rồi mới chạy Test Boss.");
+            return;
+        }
+        if (GameManager.Instance != null && GameManager.Instance.IsTransitioningStage)
+        {
             return;
         }
 
-        int targetStage = Mathf.Clamp(2, 0, Mathf.Max(0, TotalStages - 1));
+        int targetStage = Mathf.Clamp(requestedStage, 0, Mathf.Max(0, TotalStages - 1));
         ClearAllActiveEnemiesAndProjectiles();
         GameManager.Instance?.EndBossEncounter(true, true);
 
@@ -429,7 +495,7 @@ public class EnemySpawner : MonoBehaviour
         }
 
         UIController.Instance?.UpdateStageLabel(targetStage, TotalStages, CurrentStageName);
-        Debug.Log("[EnemySpawner] Editor Test: Đã chuyển sang Stage 3 (Abyssal Volcano) và gọi Boss 3 (Blaziken).");
+        Debug.Log($"[EnemySpawner] Editor Test: Đã chuyển sang Stage {targetStage + 1} ({CurrentStageName}) và gọi {bossLabel}.");
     }
 #endif
 }

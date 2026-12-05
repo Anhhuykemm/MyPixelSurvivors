@@ -61,6 +61,8 @@ public class UIController : MonoBehaviour
     private Color bossWarningBgBaseColor = new Color(0.45f, 0.05f, 0.05f, 0.84f);
     private Color bossWarningTextBaseColor = new Color(1f, 0.85f, 0.35f, 1f);
     private Color bossBlindTextBaseColor = new Color(0.85f, 0.68f, 1f, 1f);
+    private bool slowDebuffActive;
+    private bool reverseDebuffActive;
 
     void Awake(){
         if (Instance != null && Instance != this){
@@ -106,8 +108,31 @@ public class UIController : MonoBehaviour
     }
 
     public void UpdateSlowDebuffIndicator(bool active){
-        if (playerSlowText != null){
-            playerSlowText.gameObject.SetActive(active);
+        slowDebuffActive = active;
+        RefreshPlayerStatusIndicator();
+    }
+
+    public void UpdateReverseDebuffIndicator(bool active){
+        reverseDebuffActive = active;
+        RefreshPlayerStatusIndicator();
+    }
+
+    private void RefreshPlayerStatusIndicator(){
+        if (playerSlowText == null) return;
+
+        bool anyActive = slowDebuffActive || reverseDebuffActive;
+        playerSlowText.gameObject.SetActive(anyActive);
+        if (!anyActive) return;
+
+        if (slowDebuffActive && reverseDebuffActive){
+            playerSlowText.text = "SLOWED & REVERSED!";
+            playerSlowText.color = new Color(0.88f, 0.48f, 1f, 1f);
+        } else if (reverseDebuffActive){
+            playerSlowText.text = "REVERSED!";
+            playerSlowText.color = new Color(0.84f, 0.42f, 1f, 1f);
+        } else {
+            playerSlowText.text = "SLOWED!";
+            playerSlowText.color = new Color(0.55f, 0.88f, 1f, 1f);
         }
     }
 

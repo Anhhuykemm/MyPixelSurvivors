@@ -39,6 +39,8 @@ public class PlayerController : MonoBehaviour
     public List<int> playerLevels;
 
     public bool IsDashing => isDashing;
+    public bool IsCutsceneLocked { get; private set; }
+    public Vector3 InitialSpawnPosition => initialSpawnPosition;
 
     private readonly List<Weapon> weaponCatalog = new List<Weapon>();
     private bool hasRestoredFromSave;
@@ -56,6 +58,9 @@ public class PlayerController : MonoBehaviour
     private int enemiesLayerMask;
     private float speedDebuffMultiplier = 1f;
     private float speedDebuffTimer;
+    private float reverseControlsTimer;
+    private Vector2 externalPullVelocity;
+    private float externalPullTimer;
     private float burnFlashTimer;
     private static Sprite cachedDustSprite;
 
@@ -133,8 +138,21 @@ public class PlayerController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if (IsCutsceneLocked){
+            if (animator != null){
+                animator.SetBool("moving", false);
+                animator.SetFloat("moveX", 0f);
+                animator.SetFloat("moveY", -1f);
+            }
+            return;
+        }
+
         float inputX = Input.GetAxisRaw("Horizontal");
         float inputY = Input.GetAxisRaw("Vertical");
+        if (reverseControlsTimer > 0f){
+            inputX = -inputX;
+            inputY = -inputY;
+        }
         playerMoveDirection = new Vector3(inputX, inputY).normalized;
 
         if (isDashing){
@@ -186,6 +204,18 @@ public class PlayerController : MonoBehaviour
                     UIController.Instance?.UpdateSlowDebuffIndicator(false);
                 }
             }
+            if (reverseControlsTimer > 0f){
+                reverseControlsTimer = Mathf.Max(0f, reverseControlsTimer - Time.deltaTime);
+                if (reverseControlsTimer <= 0f){
+                    UIController.Instance?.UpdateReverseDebuffIndicator(false);
+                }
+            }
+            if (externalPullTimer > 0f){
+                externalPullTimer = Mathf.Max(0f, externalPullTimer - Time.deltaTime);
+                if (externalPullTimer <= 0f){
+                    externalPullVelocity = Vector2.zero;
+                }
+            }
             if (burnFlashTimer > 0f){
                 burnFlashTimer = Mathf.Max(0f, burnFlashTimer - Time.deltaTime);
             }
@@ -194,12 +224,19 @@ public class PlayerController : MonoBehaviour
     }
 
     void FixedUpdate(){
+        if (IsCutsceneLocked){
+            if (rb != null && rb.simulated){
+                rb.linearVelocity = Vector2.zero;
+            }
+            return;
+        }
         if (isDashing){
             rb.linearVelocity = new Vector2(dashDirection.x * dashSpeed, dashDirection.y * dashSpeed);
             return;
         }
         float effectiveSpeed = moveSpeed * speedDebuffMultiplier;
-        rb.linearVelocity = new Vector3(playerMoveDirection.x * effectiveSpeed, playerMoveDirection.y * effectiveSpeed);
+        Vector2 pullVel = externalPullTimer > 0f ? externalPullVelocity : Vector2.zero;
+        rb.linearVelocity = new Vector2(playerMoveDirection.x * effectiveSpeed, playerMoveDirection.y * effectiveSpeed) + pullVel;
     }
 
     private void StartDash(){
@@ -240,11 +277,25 @@ public class PlayerController : MonoBehaviour
             bodySpriteRenderer.color = new Color(0.85f, 0.96f, 1f, 0.8f);
         } else if (burnFlashTimer > 0f){
             bodySpriteRenderer.color = new Color(1f, 0.45f, 0.25f, 1f);
+        } else if (reverseControlsTimer > 0f){
+            bodySpriteRenderer.color = new Color(0.88f, 0.56f, 1f, 1f);
         } else if (speedDebuffTimer > 0f){
             bodySpriteRenderer.color = new Color(0.68f, 0.82f, 1f, 1f);
         } else {
             bodySpriteRenderer.color = Color.white;
         }
+    }
+
+    public void ApplyReverseControls(float duration){
+        reverseControlsTimer = Mathf.Max(reverseControlsTimer, duration);
+        UIController.Instance?.UpdateReverseDebuffIndicator(reverseControlsTimer > 0f);
+        RefreshPlayerTint();
+    }
+
+    public void ApplyPullVelocity(Vector2 pullVelocity, float holdDuration = 0.1f){
+        if (IsCutsceneLocked || isDashing) return;
+        externalPullVelocity = pullVelocity;
+        externalPullTimer = Mathf.Max(externalPullTimer, holdDuration);
     }
 
     public void ApplySpeedDebuff(float multiplier, float duration){
@@ -257,13 +308,17 @@ public class PlayerController : MonoBehaviour
     public void ClearStatusDebuffs(){
         speedDebuffMultiplier = 1f;
         speedDebuffTimer = 0f;
+        reverseControlsTimer = 0f;
+        externalPullTimer = 0f;
+        externalPullVelocity = Vector2.zero;
         burnFlashTimer = 0f;
         UIController.Instance?.UpdateSlowDebuffIndicator(false);
+        UIController.Instance?.UpdateReverseDebuffIndicator(false);
         RefreshPlayerTint();
     }
 
     public void TakeBurnDamage(float burnDamage){
-        if (isDashing || !gameObject.activeSelf || (GameManager.Instance != null && GameManager.Instance.IsCountingDown)){
+        if (IsCutsceneLocked || isDashing || !gameObject.activeSelf || (GameManager.Instance != null && GameManager.Instance.IsCountingDown)){
             return;
         }
 
@@ -395,7 +450,7 @@ public class PlayerController : MonoBehaviour
     }
 
     public void TakeDamage(float damage){
-        if (isDashing || (GameManager.Instance != null && GameManager.Instance.IsCountingDown)){
+        if (IsCutsceneLocked || isDashing || (GameManager.Instance != null && GameManager.Instance.IsCountingDown)){
             return;
         }
         if (!isImmune){
@@ -430,6 +485,13 @@ public class PlayerController : MonoBehaviour
     /// Chuẩn bị danh sách vũ khí có thể nâng cấp và mở bảng Level Up.
     /// </summary>
     public void OpenPendingLevelUp(){
+        EnemySpawner spawner = FindFirstObjectByType<EnemySpawner>();
+        if (IsCutsceneLocked
+            || (GameManager.Instance != null && GameManager.Instance.IsTransitioningStage)
+            || (spawner != null && spawner.StageCleared)){
+            return;
+        }
+
         upgradeableWeapons.Clear();
 
         if (activeWeapons.Count > 0){
@@ -626,6 +688,82 @@ public class PlayerController : MonoBehaviour
         UIController.Instance.UpdateHealthSlider();
         UIController.Instance.UpdateExperienceSlider();
         UIController.Instance.UpdateDashCooldown(0f, dashCooldown);
+    }
+
+    public void BeginStageTransitionCutscene(){
+        IsCutsceneLocked = true;
+        if (isDashing){
+            EndDash();
+        }
+        ClearStatusDebuffs();
+        playerMoveDirection = Vector3.zero;
+        if (rb != null){
+            rb.linearVelocity = Vector2.zero;
+            rb.simulated = false;
+        }
+        if (bodyCollider != null){
+            bodyCollider.enabled = false;
+        }
+        SetActiveWeaponsCutsceneHidden(true);
+        if (animator != null){
+            animator.SetBool("moving", false);
+            animator.SetFloat("moveX", 0f);
+            animator.SetFloat("moveY", -1f);
+        }
+    }
+
+    public void PrepareSkyDescent(Vector3 groundPos, float startOffsetY){
+        transform.position = groundPos + new Vector3(0f, startOffsetY, 0f);
+        if (rb != null){
+            rb.position = new Vector2(transform.position.x, transform.position.y);
+            rb.linearVelocity = Vector2.zero;
+        }
+        if (IsCutsceneLocked){
+            SetActiveWeaponsCutsceneHidden(true);
+        }
+    }
+
+    public void SetCutsceneWorldPosition(Vector3 worldPos){
+        transform.position = worldPos;
+    }
+
+    public void SetCutsceneVisualAlpha(float alpha, Color tint){
+        if (bodySpriteRenderer == null) return;
+        Color c = tint;
+        c.a = Mathf.Clamp01(alpha);
+        bodySpriteRenderer.color = c;
+    }
+
+    public void EndStageTransitionCutscene(float graceImmunitySeconds){
+        IsCutsceneLocked = false;
+        if (bodyCollider != null){
+            bodyCollider.enabled = true;
+        }
+        if (rb != null){
+            rb.position = new Vector2(transform.position.x, transform.position.y);
+            rb.linearVelocity = Vector2.zero;
+            rb.simulated = true;
+        }
+        SetActiveWeaponsCutsceneHidden(false);
+        ClearStatusDebuffs();
+        if (graceImmunitySeconds > 0f){
+            isImmune = true;
+            immunityTimer = Mathf.Max(immunityTimer, graceImmunitySeconds);
+        }
+    }
+
+    private void SetActiveWeaponsCutsceneHidden(bool hidden){
+        SetWeaponListObjectsActive(activeWeapons, !hidden);
+        SetWeaponListObjectsActive(maxLevelWeapons, !hidden);
+    }
+
+    private static void SetWeaponListObjectsActive(List<Weapon> list, bool active){
+        if (list == null) return;
+        for (int i = 0; i < list.Count; i++){
+            if (list[i] != null && list[i].gameObject.activeSelf != active){
+                list[i].gameObject.SetActive(active);
+            }
+        }
     }
 
     private void SnapCamerasToPosition(Vector3 targetPos){

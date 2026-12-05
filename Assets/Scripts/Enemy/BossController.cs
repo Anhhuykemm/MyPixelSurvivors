@@ -13,7 +13,7 @@ public enum BossSkillType
 /// <summary>
 /// Điều khiển bộ kỹ năng đặc biệt của Boss: Dịch chuyển, Bắn đạn tỏa, Vô hiệu hóa sát thương (vòng vàng) và Gây mù người chơi.
 /// </summary>
-public class BossController : MonoBehaviour
+public class BossController : MonoBehaviour, IBossController
 {
     [Header("Skill Timing")]
     [SerializeField] private float initialSkillDelay = 4.5f;

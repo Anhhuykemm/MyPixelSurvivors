@@ -32,13 +32,17 @@ public class AudioController : MonoBehaviour
     public AudioSource directionalWeaponHit;
     public AudioSource gameOver;
     public AudioSource bossRoar;
+    public AudioSource bossExplosion;
+    public AudioSource skyBeam;
 
     private AudioClip defaultMusicClip;
     private float baseMusicVolume = 0.403f;
+    private float baseSkyBeamVolume = 1f;
     private bool isBossWarningActive;
     private bool isBossMusicActive;
     private bool pausedWarningClip;
     private Coroutine musicTransitionRoutine;
+    private Coroutine skyBeamFadeRoutine;
 
     private void Awake()
     {
@@ -53,6 +57,10 @@ public class AudioController : MonoBehaviour
         {
             defaultMusicClip = musicSource.clip;
             baseMusicVolume = musicSource.volume;
+        }
+        if (skyBeam != null)
+        {
+            baseSkyBeamVolume = skyBeam.volume;
         }
     }
 
@@ -92,6 +100,69 @@ public class AudioController : MonoBehaviour
     public void PlayBossRoar()
     {
         PlaySound(bossRoar);
+    }
+
+    public void PlayBossExplosion()
+    {
+        if (bossExplosion != null)
+        {
+            PlaySound(bossExplosion);
+        }
+        else
+        {
+            PlayModifiedSound(enemyDie);
+        }
+    }
+
+    public void PlaySkyBeam()
+    {
+        if (skyBeam == null) return;
+        if (skyBeamFadeRoutine != null)
+        {
+            StopCoroutine(skyBeamFadeRoutine);
+            skyBeamFadeRoutine = null;
+        }
+        skyBeam.volume = baseSkyBeamVolume;
+        skyBeam.Stop();
+        skyBeam.Play();
+    }
+
+    public void StopSkyBeam(float fadeOutDuration = 0.6f)
+    {
+        if (skyBeam == null || !skyBeam.isPlaying) return;
+        if (skyBeamFadeRoutine != null)
+        {
+            StopCoroutine(skyBeamFadeRoutine);
+            skyBeamFadeRoutine = null;
+        }
+
+        if (fadeOutDuration <= 0.02f || !gameObject.activeInHierarchy)
+        {
+            skyBeam.Stop();
+            skyBeam.volume = baseSkyBeamVolume;
+            return;
+        }
+
+        skyBeamFadeRoutine = StartCoroutine(FadeOutSkyBeamRoutine(fadeOutDuration));
+    }
+
+    private IEnumerator FadeOutSkyBeamRoutine(float fadeDuration)
+    {
+        float startVol = skyBeam.volume;
+        float elapsed = 0f;
+        while (elapsed < fadeDuration && skyBeam != null && skyBeam.isPlaying)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            skyBeam.volume = Mathf.Lerp(startVol, 0f, Mathf.Clamp01(elapsed / fadeDuration));
+            yield return null;
+        }
+
+        if (skyBeam != null)
+        {
+            skyBeam.Stop();
+            skyBeam.volume = baseSkyBeamVolume;
+        }
+        skyBeamFadeRoutine = null;
     }
 
     private void Update()

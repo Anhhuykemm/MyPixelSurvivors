@@ -228,7 +228,7 @@ MonoBehaviour:
   fireInterval: 2.2
   projectileSpeed: 5
   firePoint: {fileID: 0}
-  destroyEffect: {fileID: 3655094787856938160, guid: 0ca0953cc88af3549bb5bc3445920d28, type: 3}
+  destroyEffect: {fileID: 1950001001, guid: 7b9e31a0c41d46e8b92f01a8d5c3e105, type: 3}
 --- !u!50 &1900002106
 Rigidbody2D:
   serializedVersion: 5

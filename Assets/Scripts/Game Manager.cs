@@ -11,6 +11,7 @@ public class GameManager : MonoBehaviour
 
     public bool IsResumingRun { get; private set; }
     public bool IsCountingDown { get; private set; }
+    public bool IsTransitioningStage { get; private set; }
 
     [Header("Boss Camera Zoom")]
     [SerializeField] private float bossZoomOutAmount = 2f;
@@ -217,7 +218,7 @@ public class GameManager : MonoBehaviour
     /// Lưu lại tiến trình đang chơi hiện tại (chỉ lưu khi người chơi còn sống và chưa kết thúc hành trình).
     /// </summary>
     public void SaveRunProgress(){
-        if (hasDied || hasWon || isRestarting || PlayerController.Instance == null || !PlayerController.Instance.gameObject.activeSelf || PlayerController.Instance.playerHealth <= 0f){
+        if (IsTransitioningStage || hasDied || hasWon || isRestarting || PlayerController.Instance == null || !PlayerController.Instance.gameObject.activeSelf || PlayerController.Instance.playerHealth <= 0f){
             return;
         }
 
@@ -253,31 +254,95 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Xử lý khi hạ gục Boss màn hiện tại: hiện bảng qua màn hoặc bảng Chiến thắng ở màn cuối.
+    /// Xử lý khi hạ gục Boss màn hiện tại: tự bay lên sang màn kế tiếp bằng luồng ánh sáng hoặc hiện bảng Chiến thắng ở màn cuối.
     /// </summary>
     public void OnStageCleared(){
-        if (hasDied || hasWon || waitingForNextStage) return;
-
-        EndBossEncounter(false);
-        gameActive = false;
-        Time.timeScale = 0f;
+        if (hasDied || hasWon || waitingForNextStage || IsTransitioningStage) return;
 
         EnemySpawner spawner = FindFirstObjectByType<EnemySpawner>();
         int currentStage = MapSelectionManager.SelectedMapIndex;
         int totalStages = spawner != null ? spawner.TotalStages : 3;
 
         if (currentStage + 1 < totalStages){
-            waitingForNextStage = true;
-            string nextName = spawner != null ? spawner.GetStageName(currentStage + 1) : $"Stage {currentStage + 2}";
-            UIController.Instance.ShowStageClearPanel(currentStage, totalStages, nextName, gameTime);
-        } else {
-            hasWon = true;
-            RunSaveManager.ClearSave();
-            if (!hasRecordedScore){
-                hasRecordedScore = true;
-                LeaderboardManager.RecordTime(gameTime, MapSelectionManager.SelectedDifficulty);
-            }
-            UIController.Instance.ShowVictoryPanel(totalStages, MapSelectionManager.SelectedDifficulty, gameTime);
+            StartStageAscensionTransition(spawner, Mathf.Clamp(currentStage + 1, 0, totalStages - 1));
+            return;
+        }
+
+        EndBossEncounter(false);
+        gameActive = false;
+        Time.timeScale = 0f;
+
+        hasWon = true;
+        RunSaveManager.ClearSave();
+        if (!hasRecordedScore){
+            hasRecordedScore = true;
+            LeaderboardManager.RecordTime(gameTime, MapSelectionManager.SelectedDifficulty);
+        }
+        UIController.Instance.ShowVictoryPanel(totalStages, MapSelectionManager.SelectedDifficulty, gameTime);
+    }
+
+    private void StartStageAscensionTransition(EnemySpawner spawner, int nextStage){
+        IsTransitioningStage = true;
+        waitingForNextStage = false;
+        gameActive = false;
+        Time.timeScale = 1f;
+        EndBossEncounter(false, false);
+
+        PlayerController player = PlayerController.Instance;
+        if (player == null){
+            ApplyNextStageDuringBeamFlash(spawner, nextStage);
+            IsTransitioningStage = false;
+            gameActive = true;
+            AudioController.Instance?.RestoreDefaultMusic(false);
+            SaveRunProgress();
+            return;
+        }
+
+        Vector3 ascendPos = player.transform.position;
+        SkyBeamTransition.Play(
+            this,
+            player,
+            ascendPos,
+            () => ApplyNextStageDuringBeamFlash(spawner, nextStage),
+            SetCameraTrackingTarget,
+            () =>
+            {
+                IsTransitioningStage = false;
+                Time.timeScale = 1f;
+                gameActive = true;
+                AudioController.Instance?.RestoreDefaultMusic(false);
+                SaveRunProgress();
+            });
+    }
+
+    private Vector3 ApplyNextStageDuringBeamFlash(EnemySpawner spawner, int nextStage){
+        EndBossEncounter(true, false);
+        MapSelectionManager.SelectedMapIndex = nextStage;
+        UIController.Instance?.HideStageClearPanel();
+
+        Vector3 landingPos = Vector3.zero;
+        if (PlayerController.Instance != null){
+            PlayerController.Instance.ResetForNewStage();
+            landingPos = PlayerController.Instance.InitialSpawnPosition;
+        }
+
+        if (spawner == null){
+            spawner = FindFirstObjectByType<EnemySpawner>();
+        }
+        if (spawner != null){
+            spawner.LoadStage(nextStage);
+        }
+
+        UpdateStageHud();
+        return landingPos;
+    }
+
+    private void SetCameraTrackingTarget(Transform target){
+        if (gameplayCinemachineCamera != null && target != null){
+            gameplayCinemachineCamera.Target.TrackingTarget = target;
+            gameplayCinemachineCamera.ForceCameraPosition(
+                new Vector3(target.position.x, target.position.y, gameplayCinemachineCamera.transform.position.z),
+                gameplayCinemachineCamera.transform.rotation);
         }
     }
 
@@ -352,7 +417,7 @@ public class GameManager : MonoBehaviour
     }
 
     public void Pause(){
-        if (IsCountingDown || hasDied || hasWon || waitingForNextStage) return;
+        if (IsCountingDown || hasDied || hasWon || waitingForNextStage || IsTransitioningStage) return;
 
         if (UIController.Instance.levelUpPanel.activeSelf == false){
             if (

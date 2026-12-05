@@ -52,16 +52,25 @@ MonoBehaviour:
   - enemyId: boss1
     enemyName: Boss 1
     enemyPrefab: {fileID: 9166857696172220877, guid: f7689c3f70a8d49469dc5e4c1082f5c7, type: 3}
-    destroyEffect: {fileID: 3655094787856938160, guid: 0ca0953cc88af3549bb5bc3445920d28, type: 3}
+    destroyEffect: {fileID: 1950001001, guid: 7b9e31a0c41d46e8b92f01a8d5c3e105, type: 3}
     baseHealth: 650
     baseMoveSpeed: 0.45
     baseDamage: 2.5
     baseExperience: 25
     pushTime: 0.1
+  - enemyId: boss2
+    enemyName: Gardevoir Boss
+    enemyPrefab: {fileID: 1900003101, guid: 7b9e31a0c41d46e8b92f01a8d5c3e20a, type: 3}
+    destroyEffect: {fileID: 1950001001, guid: 7b9e31a0c41d46e8b92f01a8d5c3e105, type: 3}
+    baseHealth: 675
+    baseMoveSpeed: 0.6
+    baseDamage: 2.8
+    baseExperience: 30
+    pushTime: 0.05
   - enemyId: boss3
     enemyName: Blaziken Boss
     enemyPrefab: {fileID: 1900002101, guid: be0ae204c6f04130bd6b410d0baf19d3, type: 3}
-    destroyEffect: {fileID: 3655094787856938160, guid: 0ca0953cc88af3549bb5bc3445920d28, type: 3}
+    destroyEffect: {fileID: 1950001001, guid: 7b9e31a0c41d46e8b92f01a8d5c3e105, type: 3}
     baseHealth: 700
     baseMoveSpeed: 0.7
     baseDamage: 3

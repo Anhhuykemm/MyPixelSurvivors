@@ -1,5 +1,10 @@
 using UnityEngine;
 
+public interface IBossController
+{
+    void OnBossActivated(Enemy owner);
+}
+
 public class Enemy : MonoBehaviour
 {
     [SerializeField] private SpriteRenderer spriteRenderer;
@@ -17,7 +22,7 @@ public class Enemy : MonoBehaviour
     private bool isBoss;
     private bool isDead;
     private BossController bossController;
-    private Map3BossController map3BossController;
+    private IBossController activeBossController;
 
     public string EnemyId => enemyId;
     public float CurrentHealth => health;
@@ -42,22 +47,13 @@ public class Enemy : MonoBehaviour
         isBoss = boss;
         if (isBoss)
         {
-            if (map3BossController == null) map3BossController = GetComponent<Map3BossController>();
-            if (map3BossController != null)
+            if (activeBossController == null) activeBossController = GetComponent<IBossController>();
+            if (activeBossController == null)
             {
-                map3BossController.OnBossActivated(this);
-                return;
+                bossController = gameObject.AddComponent<BossController>();
+                activeBossController = bossController;
             }
-
-            if (bossController == null)
-            {
-                bossController = GetComponent<BossController>();
-                if (bossController == null)
-                {
-                    bossController = gameObject.AddComponent<BossController>();
-                }
-            }
-            bossController.OnBossActivated(this);
+            activeBossController.OnBossActivated(this);
         }
     }
 
@@ -92,7 +88,7 @@ public class Enemy : MonoBehaviour
     {
         enemyCollider = GetComponent<Collider2D>();
         bossController = GetComponent<BossController>();
-        map3BossController = GetComponent<Map3BossController>();
+        activeBossController = GetComponent<IBossController>();
     }
 
     private Vector3 GetBodyCenter()
@@ -229,13 +225,21 @@ public class Enemy : MonoBehaviour
         if (health <= 0)
         {
             isDead = true;
+            Vector3 effectPos = isBoss ? GetBodyCenter() : transform.position;
             Destroy(gameObject);
             if (destroyEffect != null)
             {
-                Instantiate(destroyEffect, transform.position, transform.rotation);
+                Instantiate(destroyEffect, effectPos, Quaternion.identity);
             }
             PlayerController.Instance.GetExperience(experienceToGive);
-            AudioController.Instance.PlayModifiedSound(AudioController.Instance.enemyDie);
+            if (isBoss)
+            {
+                AudioController.Instance?.PlayBossExplosion();
+            }
+            else
+            {
+                AudioController.Instance.PlayModifiedSound(AudioController.Instance.enemyDie);
+            }
 
             if (isBoss)
             {
