@@ -28,6 +28,10 @@ public class GameManager : MonoBehaviour
     private CinemachineCamera gameplayCinemachineCamera;
     private float baseOrthographicSize = 8f;
     private float targetOrthographicSize = 8f;
+    private float smoothedBaseSize = 8f;
+    private float impactZoomOffset;
+    private float impactZoomDuration;
+    private float impactZoomElapsed;
     private bool isBossZoomActive;
 
     void Awake(){
@@ -45,6 +49,7 @@ public class GameManager : MonoBehaviour
 
     void Start(){
         InitializeCamera();
+        MobileTouchControls.EnsureInitialized();
         UIController.Instance.HideStageClearPanel();
         UIController.Instance.ResetBossVisuals();
 
@@ -67,6 +72,9 @@ public class GameManager : MonoBehaviour
             baseOrthographicSize = Camera.main.orthographicSize;
         }
         targetOrthographicSize = baseOrthographicSize;
+        smoothedBaseSize = baseOrthographicSize;
+        impactZoomDuration = 0f;
+        impactZoomElapsed = 0f;
         isBossZoomActive = false;
     }
 
@@ -96,20 +104,40 @@ public class GameManager : MonoBehaviour
         isBossZoomActive = true;
         targetOrthographicSize = baseOrthographicSize + bossZoomOutAmount;
         if (immediateZoom){
+            smoothedBaseSize = targetOrthographicSize;
             SetCameraOrthographicSize(targetOrthographicSize);
         }
-        UIController.Instance?.TriggerBossEncounterVisuals(showWarning);
+        UIController.Instance?.TriggerBossEncounterVisuals(showWarning, GetBossWarningBanner());
         if (showWarning){
+            TriggerImpactPulse(-0.85f, 0.55f);
             AudioController.Instance?.PlayBossWarningMusic();
         } else {
             AudioController.Instance?.PlayBossMusic(immediateZoom);
         }
     }
 
+    private static string GetBossWarningBanner(){
+        switch (MapSelectionManager.SelectedMapIndex){
+            case 0: return "WARNING!\nTHE SHADOW OVERLORD AWAKENS";
+            case 1: return "WARNING!\nGARDEVOIR - PSYCHIC EMPRESS";
+            case 2: return "WARNING!\nBLAZIKEN - INFERNO EMPEROR";
+            default: return "WARNING!\nBOSS INCOMING";
+        }
+    }
+
+    public void TriggerImpactPulse(float zoomKick = -0.6f, float duration = 0.45f){
+        if (duration <= 0.01f) return;
+        impactZoomOffset = zoomKick;
+        impactZoomDuration = duration;
+        impactZoomElapsed = 0f;
+    }
+
     public void EndBossEncounter(bool immediateZoomReset = false, bool restoreNormalMusic = true){
         isBossZoomActive = false;
         targetOrthographicSize = baseOrthographicSize;
         if (immediateZoomReset){
+            smoothedBaseSize = baseOrthographicSize;
+            impactZoomDuration = 0f;
             SetCameraOrthographicSize(baseOrthographicSize);
         }
         UIController.Instance?.ResetBossVisuals();
@@ -124,14 +152,22 @@ public class GameManager : MonoBehaviour
     private void UpdateBossCameraZoom(){
         if (gameplayCinemachineCamera == null && Camera.main == null) return;
 
-        float currentSize = GetCurrentOrthographicSize();
-        if (Mathf.Approximately(currentSize, targetOrthographicSize)) return;
-
         float deltaTime = isBossZoomActive ? Time.deltaTime : Time.unscaledDeltaTime;
         if (deltaTime <= 0f) return;
 
-        float nextSize = Mathf.MoveTowards(currentSize, targetOrthographicSize, bossZoomSpeed * deltaTime);
-        SetCameraOrthographicSize(nextSize);
+        smoothedBaseSize = Mathf.MoveTowards(smoothedBaseSize, targetOrthographicSize, bossZoomSpeed * deltaTime);
+
+        float pulseOffset = 0f;
+        if (impactZoomDuration > 0f && impactZoomElapsed < impactZoomDuration){
+            impactZoomElapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(impactZoomElapsed / impactZoomDuration);
+            pulseOffset = impactZoomOffset * Mathf.Sin(t * Mathf.PI) * (1f - t);
+        }
+
+        float desiredSize = Mathf.Max(2f, smoothedBaseSize + pulseOffset);
+        if (!Mathf.Approximately(GetCurrentOrthographicSize(), desiredSize)){
+            SetCameraOrthographicSize(desiredSize);
+        }
     }
 
     private void UpdateStageHud(){
@@ -268,17 +304,71 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        EndBossEncounter(false);
+        EndBossEncounter(false, false);
         gameActive = false;
-        Time.timeScale = 0f;
-
+        IsTransitioningStage = true;
         hasWon = true;
         RunSaveManager.ClearSave();
         if (!hasRecordedScore){
             hasRecordedScore = true;
             LeaderboardManager.RecordTime(gameTime, MapSelectionManager.SelectedDifficulty);
         }
-        UIController.Instance.ShowVictoryPanel(totalStages, MapSelectionManager.SelectedDifficulty, gameTime);
+
+        EndingCutsceneController.SetPendingVictoryData(totalStages, MapSelectionManager.SelectedDifficulty, gameTime);
+        if (Application.CanStreamedLevelBeLoaded("EndingCutscene")){
+            StartCoroutine(TransitionToEndingCutsceneRoutine());
+        } else {
+            IsTransitioningStage = false;
+            Time.timeScale = 0f;
+            UIController.Instance.ShowVictoryPanel(totalStages, MapSelectionManager.SelectedDifficulty, gameTime);
+        }
+    }
+
+    [ContextMenu("Test Ending Cutscene (Victory)")]
+    public void DebugPlayEndingCutscene(){
+        EndingCutsceneController.SetPendingVictoryData(3, MapSelectionManager.SelectedDifficulty, Mathf.Max(1f, gameTime));
+        Time.timeScale = 1f;
+        SceneManager.LoadScene("EndingCutscene");
+    }
+
+    private IEnumerator TransitionToEndingCutsceneRoutine(){
+        Time.timeScale = 1f;
+        PlayerController player = PlayerController.Instance;
+        if (player != null){
+            player.BeginStageTransitionCutscene();
+        }
+        AudioController.Instance?.PlaySkyBeam();
+
+        GameObject camCanvasObj = new GameObject("EndingTransitionFlashCanvas");
+        Canvas c = camCanvasObj.AddComponent<Canvas>();
+        c.renderMode = RenderMode.ScreenSpaceOverlay;
+        c.sortingOrder = 500;
+        GameObject imgObj = new GameObject("FlashCurtain");
+        imgObj.transform.SetParent(camCanvasObj.transform, false);
+        RectTransform rt = imgObj.AddComponent<RectTransform>();
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.sizeDelta = Vector2.zero;
+        UnityEngine.UI.Image curtain = imgObj.AddComponent<UnityEngine.UI.Image>();
+        curtain.color = new Color(1f, 0.98f, 0.85f, 0f);
+        curtain.raycastTarget = false;
+
+        Vector3 playerStart = player != null ? player.transform.position : Vector3.zero;
+        float dur = 1.15f;
+        float t = 0f;
+        while (t < dur){
+            t += Time.unscaledDeltaTime;
+            float p = Mathf.Clamp01(t / dur);
+            if (player != null){
+                player.SetCutsceneWorldPosition(playerStart + Vector3.up * (p * p * 8.5f));
+                player.SetCutsceneVisualAlpha(1f - Mathf.SmoothStep(0.3f, 1f, p), new Color(1f, 0.96f, 0.72f, 1f));
+            }
+            curtain.color = Color.Lerp(new Color(1f, 0.98f, 0.85f, 0f), Color.black, Mathf.SmoothStep(0.45f, 1f, p));
+            yield return null;
+        }
+
+        AudioController.Instance?.StopSkyBeam(0.25f);
+        SceneManager.LoadScene("EndingCutscene");
     }
 
     private void StartStageAscensionTransition(EnemySpawner spawner, int nextStage){

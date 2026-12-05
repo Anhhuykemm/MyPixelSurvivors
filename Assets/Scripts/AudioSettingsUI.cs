@@ -1,46 +1,57 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 public class AudioSettingsUI : MonoBehaviour
 {
-    [Header("Music")]
-    public Slider musicSlider;
+    [Header("Music (2-Layer Filled Image Bar)")]
+    public FilledVolumeBar musicBar;
     public string musicParamName = "MusicVol";
 
-    [Header("SFX")]
-    public Slider sfxSlider;
+    [Header("SFX (2-Layer Filled Image Bar)")]
+    public FilledVolumeBar sfxBar;
     public string sfxParamName = "SFXVol";
 
     private void OnEnable()
     {
-        BindSlider(musicSlider, musicParamName);
-        BindSlider(sfxSlider, sfxParamName);
+        if (musicBar != null)
+        {
+            musicBar.SetValueWithoutNotify(PlayerPrefs.GetFloat(musicParamName, 1f));
+            musicBar.OnValueChanged -= HandleMusicChanged;
+            musicBar.OnValueChanged += HandleMusicChanged;
+        }
+
+        if (sfxBar != null)
+        {
+            sfxBar.SetValueWithoutNotify(PlayerPrefs.GetFloat(sfxParamName, 1f));
+            sfxBar.OnValueChanged -= HandleSfxChanged;
+            sfxBar.OnValueChanged += HandleSfxChanged;
+        }
     }
 
-    private void BindSlider(Slider slider, string paramName)
+    private void OnDisable()
     {
-        if (slider == null) return;
+        if (musicBar != null) musicBar.OnValueChanged -= HandleMusicChanged;
+        if (sfxBar != null) sfxBar.OnValueChanged -= HandleSfxChanged;
+    }
 
-        float savedValue = PlayerPrefs.GetFloat(paramName, 1f);
-        slider.SetValueWithoutNotify(savedValue);
+    private void HandleMusicChanged(float value)
+    {
+        ApplyParamVolume(musicParamName, value);
+    }
 
-        slider.onValueChanged.RemoveAllListeners();
-        slider.onValueChanged.AddListener(val =>
+    private void HandleSfxChanged(float value)
+    {
+        ApplyParamVolume(sfxParamName, value);
+    }
+
+    private static void ApplyParamVolume(string paramName, float value)
+    {
+        if (AudioController.Instance != null)
         {
-            if (AudioController.Instance != null)
-            {
-                AudioController.Instance.ApplyVolume(paramName, val);
-            }
-            else
-            {
-                Debug.LogWarning("[AudioSettingsUI] Không tìm thấy AudioController.Instance trong Scene!");
-            }
-
-            if (EventSystem.current != null)
-            {
-                EventSystem.current.SetSelectedGameObject(null);
-            }
-        });
+            AudioController.Instance.ApplyVolume(paramName, value);
+        }
+        else
+        {
+            Debug.LogWarning("[AudioSettingsUI] Không tìm thấy AudioController.Instance trong Scene!");
+        }
     }
 }

@@ -223,7 +223,7 @@ public class UIController : MonoBehaviour
         }
     }
 
-    public void TriggerBossEncounterVisuals(bool showWarning){
+    public void TriggerBossEncounterVisuals(bool showWarning, string warningBanner = null){
         CacheWarningBaseColors();
         if (!bossCombatActive){
             bossCombatActive = true;
@@ -233,7 +233,7 @@ public class UIController : MonoBehaviour
         if (showWarning && bossWarningPanel != null){
             bossWarningRemaining = bossWarningDuration;
             if (bossWarningText != null){
-                bossWarningText.text = "WARNING!\nBOSS INCOMING";
+                bossWarningText.text = string.IsNullOrEmpty(warningBanner) ? "WARNING!\nBOSS INCOMING" : warningBanner;
             }
             ApplyWarningAlpha(0f);
             bossWarningPanel.SetActive(Time.timeScale > 0f);

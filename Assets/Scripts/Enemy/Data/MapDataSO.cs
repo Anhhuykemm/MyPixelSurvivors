@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "NewMapData", menuName = "PixelSurvivors/Data/Map Data")]
+[CreateAssetMenu(fileName = "NewMapData", menuName = "SaveEarth/Data/Map Data")]
 public class MapDataSO : ScriptableObject
 {
     [Header("Map Info")]

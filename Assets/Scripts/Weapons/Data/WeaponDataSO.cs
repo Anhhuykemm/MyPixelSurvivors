@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "NewWeaponData", menuName = "PixelSurvivors/Data/Weapon Data")]
+[CreateAssetMenu(fileName = "NewWeaponData", menuName = "SaveEarth/Data/Weapon Data")]
 public class WeaponDataSO : ScriptableObject
 {
     [Header("Weapon Info")]

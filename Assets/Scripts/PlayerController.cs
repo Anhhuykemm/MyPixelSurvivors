@@ -131,7 +131,7 @@ public class PlayerController : MonoBehaviour
         playerHealth = playerMaxHealth;
         UIController.Instance.UpdateHealthSlider();
         UIController.Instance.UpdateExperienceSlider();
-        UIController.Instance.UpdateDashCooldown(0f, dashCooldown);
+        SyncDashCooldownUI(0f);
         AddWeapon(Random.Range(0, inactiveWeapons.Count));
     }
 
@@ -149,6 +149,13 @@ public class PlayerController : MonoBehaviour
 
         float inputX = Input.GetAxisRaw("Horizontal");
         float inputY = Input.GetAxisRaw("Vertical");
+        if (MobileTouchControls.Instance != null){
+            Vector2 touchDir = MobileTouchControls.Instance.MoveDirection;
+            if (touchDir.sqrMagnitude > 0.01f){
+                inputX = touchDir.x;
+                inputY = touchDir.y;
+            }
+        }
         if (reverseControlsTimer > 0f){
             inputX = -inputX;
             inputY = -inputY;
@@ -177,10 +184,11 @@ public class PlayerController : MonoBehaviour
         bool canControlDash = Time.timeScale > 0f && (GameManager.Instance == null || (GameManager.Instance.gameActive && !GameManager.Instance.IsCountingDown));
         if (dashCooldownTimer > 0f && Time.timeScale > 0f && (GameManager.Instance == null || !GameManager.Instance.IsCountingDown)){
             dashCooldownTimer = Mathf.Max(0f, dashCooldownTimer - Time.deltaTime);
-            UIController.Instance?.UpdateDashCooldown(dashCooldownTimer, dashCooldown);
+            SyncDashCooldownUI(dashCooldownTimer);
         }
 
-        if (canControlDash && Input.GetKeyDown(KeyCode.Space) && !isDashing && dashCooldownTimer <= 0f){
+        bool dashTriggered = Input.GetKeyDown(KeyCode.Space) || (MobileTouchControls.Instance != null && MobileTouchControls.Instance.ConsumeDashPressed());
+        if (canControlDash && dashTriggered && !isDashing && dashCooldownTimer <= 0f){
             StartDash();
         }
 
@@ -259,7 +267,14 @@ public class PlayerController : MonoBehaviour
 
         SpawnDashDustPuff();
         SpawnDashDustPuff();
-        UIController.Instance?.UpdateDashCooldown(dashCooldownTimer, dashCooldown);
+        SyncDashCooldownUI(dashCooldownTimer);
+    }
+
+    private void SyncDashCooldownUI(float remaining){
+        if (UIController.Instance != null){
+            UIController.Instance.UpdateDashCooldown(remaining, dashCooldown);
+        }
+        MobileTouchControls.Instance?.UpdateDashFill(remaining, dashCooldown);
     }
 
     private void EndDash(){
@@ -613,7 +628,7 @@ public class PlayerController : MonoBehaviour
         dashCooldownTimer = 0f;
         UIController.Instance.UpdateHealthSlider();
         UIController.Instance.UpdateExperienceSlider();
-        UIController.Instance.UpdateDashCooldown(0f, dashCooldown);
+        SyncDashCooldownUI(0f);
     }
 
     private static WeaponSaveData FindSavedWeapon(List<WeaponSaveData> savedList, string weaponName){
@@ -687,7 +702,7 @@ public class PlayerController : MonoBehaviour
 
         UIController.Instance.UpdateHealthSlider();
         UIController.Instance.UpdateExperienceSlider();
-        UIController.Instance.UpdateDashCooldown(0f, dashCooldown);
+        SyncDashCooldownUI(0f);
     }
 
     public void BeginStageTransitionCutscene(){

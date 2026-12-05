@@ -276,6 +276,7 @@ public class EnemySpawner : MonoBehaviour
         }
 
         StageCleared = true;
+        GameManager.Instance?.TriggerImpactPulse(-1.05f, 0.55f);
         ClearAllActiveEnemiesAndProjectiles();
         GameManager.Instance?.EndBossEncounter(false, false);
 

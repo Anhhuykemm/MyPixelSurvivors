@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "EnemyDatabase", menuName = "PixelSurvivors/Data/Enemy Database")]
+[CreateAssetMenu(fileName = "EnemyDatabase", menuName = "SaveEarth/Data/Enemy Database")]
 public class EnemyDatabaseSO : ScriptableObject
 {
     public List<EnemyDefinition> enemies = new List<EnemyDefinition>();

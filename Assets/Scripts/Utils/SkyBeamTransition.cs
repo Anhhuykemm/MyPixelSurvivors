@@ -167,6 +167,7 @@ public class SkyBeamTransition : MonoBehaviour
 
         SpawnLandingShockwave(landingGroundPos, playerLayerId, playerOrder);
         SpawnLandingBurstMotes(landingGroundPos, playerLayerId, playerOrder);
+        GameManager.Instance?.TriggerImpactPulse(-0.75f, 0.45f);
         AudioController.Instance?.StopSkyBeam(0.65f);
 
         yield return AnimateBeamClose(descendBeam, 0.28f);
