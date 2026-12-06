@@ -41,6 +41,72 @@ public class SkyBeamTransition : MonoBehaviour
             onTransitionComplete));
     }
 
+    public static Coroutine PlayHeroArrival(
+        MonoBehaviour host,
+        PlayerController player,
+        Vector3 landingGroundPos,
+        Action<Transform> onSetCameraTarget,
+        Action onArrivalComplete)
+    {
+        if (host == null || player == null)
+        {
+            onArrivalComplete?.Invoke();
+            return null;
+        }
+
+        GameObject runnerObj = new GameObject("SkyBeamArrivalRunner");
+        SkyBeamTransition runner = runnerObj.AddComponent<SkyBeamTransition>();
+        return runner.StartCoroutine(runner.RunHeroArrivalRoutine(
+            player,
+            landingGroundPos,
+            onSetCameraTarget,
+            onArrivalComplete));
+    }
+
+    private IEnumerator RunHeroArrivalRoutine(
+        PlayerController player,
+        Vector3 landingGroundPos,
+        Action<Transform> onSetCameraTarget,
+        Action onArrivalComplete)
+    {
+        EnsureProceduralSprites();
+
+        GameObject camAnchor = new GameObject("StageArrivalCamAnchor");
+        camAnchor.transform.position = new Vector3(landingGroundPos.x, landingGroundPos.y, 0f);
+        onSetCameraTarget?.Invoke(camAnchor.transform);
+
+        player.BeginStageTransitionCutscene();
+        ResolvePlayerSorting(player, out int playerLayerId, out int playerOrder);
+        player.PrepareSkyDescent(landingGroundPos, BeamFlyHeight);
+        player.SetCutsceneVisualAlpha(0f, new Color(1f, 0.97f, 0.78f, 1f));
+
+        AudioController.Instance?.PlaySkyBeam();
+        BeamRig descendBeam = CreateBeamRig(landingGroundPos, playerLayerId, playerOrder);
+        SetBeamOpenProgress(descendBeam, 1f);
+
+        Canvas entryFlashCanvas = CreateFlashOverlay(out Image entryFlashImage);
+        if (entryFlashImage != null)
+        {
+            entryFlashImage.color = new Color(1f, 0.97f, 0.84f, 1f);
+            yield return FadeFlash(entryFlashImage, 1f, 0f, 0.42f);
+        }
+        if (entryFlashCanvas != null) Destroy(entryFlashCanvas.gameObject);
+
+        yield return RunDescendAndLandSequence(
+            descendBeam,
+            player,
+            landingGroundPos,
+            playerLayerId,
+            playerOrder,
+            descendDuration: 0.95f,
+            camAnchor,
+            onSetCameraTarget,
+            graceImmunitySeconds: 1.0f);
+
+        onArrivalComplete?.Invoke();
+        Destroy(gameObject);
+    }
+
     private IEnumerator RunTransitionRoutine(
         PlayerController player,
         Vector3 ascendGroundPos,
@@ -55,13 +121,7 @@ public class SkyBeamTransition : MonoBehaviour
         onSetCameraTarget?.Invoke(camAnchor.transform);
 
         player.BeginStageTransitionCutscene();
-        int playerLayerId = 0;
-        int playerOrder = 0;
-        if (player.TryGetComponent(out SpriteRenderer playerSr))
-        {
-            playerLayerId = playerSr.sortingLayerID;
-            playerOrder = playerSr.sortingOrder;
-        }
+        ResolvePlayerSorting(player, out int playerLayerId, out int playerOrder);
 
         // 1. Luồng ánh sáng từ trên trời chiếu xuống vị trí người chơi
         AudioController.Instance?.PlaySkyBeam();
@@ -136,10 +196,46 @@ public class SkyBeamTransition : MonoBehaviour
         yield return FadeFlash(flashImage, 0.94f, 0f, 0.28f);
         if (flashCanvas != null) Destroy(flashCanvas.gameObject);
 
-        // 4. Người chơi đáp từ luồng sáng trên trời xuống mặt đất của map mới
-        float descendDuration = 0.78f;
-        elapsed = 0f;
-        moteTimer = 0f;
+        // 4-5. Người chơi đáp từ luồng sáng trên trời xuống mặt đất của map mới
+        yield return RunDescendAndLandSequence(
+            descendBeam,
+            player,
+            landingGroundPos,
+            playerLayerId,
+            playerOrder,
+            descendDuration: 0.78f,
+            camAnchor,
+            onSetCameraTarget,
+            graceImmunitySeconds: 0.85f);
+
+        onTransitionComplete?.Invoke();
+        Destroy(gameObject);
+    }
+
+    private static void ResolvePlayerSorting(PlayerController player, out int layerId, out int order)
+    {
+        layerId = 0;
+        order = 0;
+        if (player != null && player.TryGetComponent(out SpriteRenderer playerSr))
+        {
+            layerId = playerSr.sortingLayerID;
+            order = playerSr.sortingOrder;
+        }
+    }
+
+    private IEnumerator RunDescendAndLandSequence(
+        BeamRig descendBeam,
+        PlayerController player,
+        Vector3 landingGroundPos,
+        int playerLayerId,
+        int playerOrder,
+        float descendDuration,
+        GameObject camAnchor,
+        Action<Transform> onSetCameraTarget,
+        float graceImmunitySeconds)
+    {
+        float elapsed = 0f;
+        float moteTimer = 0f;
         Vector3 skyEntry = landingGroundPos + new Vector3(0f, BeamFlyHeight, 0f);
         while (elapsed < descendDuration)
         {
@@ -158,7 +254,6 @@ public class SkyBeamTransition : MonoBehaviour
             yield return null;
         }
 
-        // 5. Chạm đất -> gợn sáng tiếp đất & thu hồi luồng sáng
         if (player != null)
         {
             player.SetCutsceneWorldPosition(landingGroundPos);
@@ -167,7 +262,7 @@ public class SkyBeamTransition : MonoBehaviour
 
         SpawnLandingShockwave(landingGroundPos, playerLayerId, playerOrder);
         SpawnLandingBurstMotes(landingGroundPos, playerLayerId, playerOrder);
-        GameManager.Instance?.TriggerImpactPulse(-0.75f, 0.45f);
+        GameManager.Instance?.TriggerImpactPulse(-0.68f, 0.42f);
         AudioController.Instance?.StopSkyBeam(0.65f);
 
         yield return AnimateBeamClose(descendBeam, 0.28f);
@@ -176,12 +271,10 @@ public class SkyBeamTransition : MonoBehaviour
         if (player != null)
         {
             onSetCameraTarget?.Invoke(player.transform);
-            player.EndStageTransitionCutscene(0.85f);
+            player.EndStageTransitionCutscene(graceImmunitySeconds);
         }
 
         Destroy(camAnchor);
-        onTransitionComplete?.Invoke();
-        Destroy(gameObject);
     }
 
     private static IEnumerator AnimateBeamOpen(BeamRig rig, float duration)

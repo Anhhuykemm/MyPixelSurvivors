@@ -26,6 +26,11 @@ public class GameManager : MonoBehaviour
     private bool isRestarting;
     private float autoSaveTimer;
     private CinemachineCamera gameplayCinemachineCamera;
+    private CinemachineFollow gameplayCinemachineFollow;
+    private Vector3 baseFollowOffset = new Vector3(0f, 0f, -10f);
+    private float screenShakeIntensity;
+    private float screenShakeDuration;
+    private float screenShakeElapsed;
     private float baseOrthographicSize = 8f;
     private float targetOrthographicSize = 8f;
     private float smoothedBaseSize = 8f;
@@ -57,17 +62,47 @@ public class GameManager : MonoBehaviour
             RestoreSavedRun(pendingResumeData);
         } else {
             UIController.Instance.HideContinueCountdown();
-            Time.timeScale = 1f;
-            gameActive = true;
+            StartHeroArrivalTransition();
         }
 
         UpdateStageHud();
+    }
+
+    private void StartHeroArrivalTransition(){
+        PlayerController player = PlayerController.Instance;
+        if (player == null){
+            Time.timeScale = 1f;
+            gameActive = true;
+            return;
+        }
+
+        IsTransitioningStage = true;
+        gameActive = false;
+        Time.timeScale = 1f;
+
+        Vector3 landingPos = player.InitialSpawnPosition;
+        SkyBeamTransition.PlayHeroArrival(
+            this,
+            player,
+            landingPos,
+            SetCameraTrackingTarget,
+            () =>
+            {
+                IsTransitioningStage = false;
+                Time.timeScale = 1f;
+                gameActive = true;
+                SaveRunProgress();
+            });
     }
 
     private void InitializeCamera(){
         gameplayCinemachineCamera = FindFirstObjectByType<CinemachineCamera>();
         if (gameplayCinemachineCamera != null){
             baseOrthographicSize = gameplayCinemachineCamera.Lens.OrthographicSize;
+            gameplayCinemachineFollow = gameplayCinemachineCamera.GetComponent<CinemachineFollow>();
+            if (gameplayCinemachineFollow != null){
+                baseFollowOffset = gameplayCinemachineFollow.FollowOffset;
+            }
         } else if (Camera.main != null){
             baseOrthographicSize = Camera.main.orthographicSize;
         }
@@ -75,6 +110,9 @@ public class GameManager : MonoBehaviour
         smoothedBaseSize = baseOrthographicSize;
         impactZoomDuration = 0f;
         impactZoomElapsed = 0f;
+        screenShakeDuration = 0f;
+        screenShakeElapsed = 0f;
+        screenShakeIntensity = 0f;
         isBossZoomActive = false;
     }
 
@@ -132,12 +170,24 @@ public class GameManager : MonoBehaviour
         impactZoomElapsed = 0f;
     }
 
+    public void TriggerScreenShake(float intensity = 0.26f, float duration = 0.30f){
+        if (duration <= 0.01f || intensity <= 0f) return;
+        screenShakeIntensity = Mathf.Max(screenShakeIntensity, intensity);
+        screenShakeDuration = duration;
+        screenShakeElapsed = 0f;
+    }
+
     public void EndBossEncounter(bool immediateZoomReset = false, bool restoreNormalMusic = true){
         isBossZoomActive = false;
         targetOrthographicSize = baseOrthographicSize;
         if (immediateZoomReset){
             smoothedBaseSize = baseOrthographicSize;
             impactZoomDuration = 0f;
+            screenShakeDuration = 0f;
+            screenShakeIntensity = 0f;
+            if (gameplayCinemachineFollow != null){
+                gameplayCinemachineFollow.FollowOffset = baseFollowOffset;
+            }
             SetCameraOrthographicSize(baseOrthographicSize);
         }
         UIController.Instance?.ResetBossVisuals();
@@ -168,6 +218,29 @@ public class GameManager : MonoBehaviour
         if (!Mathf.Approximately(GetCurrentOrthographicSize(), desiredSize)){
             SetCameraOrthographicSize(desiredSize);
         }
+    }
+
+    private void UpdateScreenShake(){
+        if (gameplayCinemachineFollow == null) return;
+
+        if (Time.timeScale <= 0f || screenShakeDuration <= 0f || screenShakeElapsed >= screenShakeDuration){
+            if (gameplayCinemachineFollow.FollowOffset != baseFollowOffset){
+                gameplayCinemachineFollow.FollowOffset = baseFollowOffset;
+            }
+            if (screenShakeElapsed >= screenShakeDuration){
+                screenShakeIntensity = 0f;
+                screenShakeDuration = 0f;
+            }
+            return;
+        }
+
+        screenShakeElapsed += Time.deltaTime;
+        float t = Mathf.Clamp01(screenShakeElapsed / screenShakeDuration);
+        float damper = 1f - t;
+        float amp = screenShakeIntensity * damper * damper;
+        float offsetX = Mathf.Sin(screenShakeElapsed * 64f) * amp;
+        float offsetY = Mathf.Cos(screenShakeElapsed * 53f + 0.8f) * amp * 0.85f;
+        gameplayCinemachineFollow.FollowOffset = baseFollowOffset + new Vector3(offsetX, offsetY, 0f);
     }
 
     private void UpdateStageHud(){
@@ -231,6 +304,7 @@ public class GameManager : MonoBehaviour
 
     void Update(){
         UpdateBossCameraZoom();
+        UpdateScreenShake();
 
         if (IsCountingDown) return;
 

@@ -557,6 +557,8 @@ public class Map2BossController : MonoBehaviour, IBossController
         SetBossTint(baseSpriteColor);
 
         Vector3 impactCenter = shadowPos + new Vector3(0f, 0.6f, 0f);
+        GameManager.Instance?.TriggerScreenShake(0.26f, 0.30f);
+        GameManager.Instance?.TriggerImpactPulse(-0.32f, 0.28f);
         SpawnRingBurst(impactCenter, new Color(0.76f, 0.22f, 1f, 0.95f), 0.8f, slamRadius * 2.35f, 0.3f);
         SpawnRingBurst(impactCenter, new Color(1f, 0.72f, 1f, 0.9f), 0.5f, slamRadius * 1.65f, 0.22f);
 

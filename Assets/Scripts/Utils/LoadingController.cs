@@ -5,33 +5,61 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Màn hình Loading khởi động đầu game: cấu hình FPS/điện thoại,
-/// chạy hiệu ứng nhân vật cùng thanh tiến trình Image Filled và chuyển sang OpeningCutscene.
+/// Màn hình Loading khởi động đầu game và Cutscene Loading khi chọn độ khó chuẩn bị vào trận:
+/// hiển thị Trái Đất pixel xoay, nhân vật chạy tiến vào cổng ánh sáng trời cùng thanh Filled 2 lớp.
 /// </summary>
 public class LoadingController : MonoBehaviour
 {
+    public static bool IsGameplayLaunchRequested { get; private set; }
+    private static string pendingTargetScene = "Game";
+    private static float pendingDuration = 2.5f;
+
+    public static void RequestGameplayLoading(string targetScene = "Game", float duration = 2.5f)
+    {
+        IsGameplayLaunchRequested = true;
+        pendingTargetScene = string.IsNullOrEmpty(targetScene) ? "Game" : targetScene;
+        pendingDuration = Mathf.Max(1.2f, duration);
+    }
+
     [Header("Next Scene")]
     [SerializeField] private string nextSceneName = "OpeningCutscene";
     [SerializeField] private float minDisplayDuration = 2.35f;
 
     [Header("Visuals & Font")]
     [SerializeField] private TMP_FontAsset pixelFont;
+    [SerializeField] private Font unicodeSourceFont;
     [SerializeField] private Sprite barBgSprite;
     [SerializeField] private Sprite barFillSprite;
     [SerializeField] private Sprite[] heroRunFrames;
+
+    private TMP_FontAsset unicodeFont;
+    private bool isGameplayMode;
+    private string activeTargetScene;
+    private float activeDuration;
 
     private Image progressFillImage;
     private TMP_Text statusLabel;
     private TMP_Text percentLabel;
     private Image heroIcon;
     private RectTransform heroRect;
+    private Image portalBeamGlow;
+    private RectTransform portalBeamRect;
+    private Image earthIcon;
+    private Sprite[] earthFrames;
     private Image fadeCurtain;
 
-    private static readonly string[] LoadingTips =
+    private static readonly string[] BootTips =
     {
         "AWAKENING EARTH'S LAST CHAMPION...",
         "SUMMONING THREE ELEMENTAL GUARDIANS...",
         "PREPARING LAUNCH TO SAVE EARTH..."
+    };
+
+    private static readonly string[] GameplayTips =
+    {
+        "ĐANG MỞ CỔNG ÁNH SÁNG TRÊN BẦU TRỜI...",
+        "ĐANG TRIỆU HỒI VŨ KHÍ BẢO VỆ TRÁI ĐẤT...",
+        "CHUẨN BỊ ĐÁP XUỐNG CHIẾN TRƯỜNG!"
     };
 
     private void Awake()
@@ -42,10 +70,27 @@ public class LoadingController : MonoBehaviour
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
         }
         Time.timeScale = 1f;
+
+        if (IsGameplayLaunchRequested)
+        {
+            isGameplayMode = true;
+            IsGameplayLaunchRequested = false;
+            activeTargetScene = pendingTargetScene;
+            activeDuration = pendingDuration;
+        }
+        else
+        {
+            isGameplayMode = false;
+            activeTargetScene = nextSceneName;
+            activeDuration = minDisplayDuration;
+        }
     }
 
     private void Start()
     {
+        unicodeFont = RuntimeFontHelper.GetUnicodeTmpFont(unicodeSourceFont);
+        RuntimeFontHelper.RegisterVietnameseFallback(pixelFont, unicodeSourceFont);
+
         BuildLoadingUi();
         StartCoroutine(LoadNextSceneRoutine());
     }
@@ -67,17 +112,28 @@ public class LoadingController : MonoBehaviour
 
         RectTransform root = canvas.GetComponent<RectTransform>();
 
-        // Nền tối sâu + dải ánh sáng nhẹ ở giữa
-        Image bg = CreateUiImage("Backdrop", root, new Color(0.043f, 0.055f, 0.102f, 1f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        Color bgColor = isGameplayMode
+            ? new Color(0.03f, 0.06f, 0.14f, 1f)
+            : new Color(0.043f, 0.055f, 0.102f, 1f);
+        Image bg = CreateUiImage("Backdrop", root, bgColor, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         bg.raycastTarget = false;
 
         CreateStarfield(root);
 
+        if (isGameplayMode)
+        {
+            BuildGameplayDecor(root);
+        }
+
         // Tiêu đề game
-        TMP_Text title = CreateUiText("GameTitle", root, "SAVE EARTH", 96, new Color(1f, 0.85f, 0.34f, 1f), new Vector2(0f, 165f), new Vector2(1400f, 120f));
+        TMP_Text title = CreateUiText("GameTitle", root, "SAVE EARTH", 96, new Color(1f, 0.85f, 0.34f, 1f), new Vector2(0f, isGameplayMode ? 195f : 165f), new Vector2(1400f, 120f), useUnicode: false);
         title.fontStyle = FontStyles.Bold;
 
-        TMP_Text sub = CreateUiText("Subtitle", root, "THREE GUARDIANS THREATEN OUR PLANET", 32, new Color(0.68f, 0.78f, 0.96f, 0.92f), new Vector2(0f, 88f), new Vector2(1100f, 55f));
+        string subMessage = isGameplayMode
+            ? $"KHỞI HÀNH CHIẾN TRƯỜNG  •  ĐỘ KHÓ: {GetDifficultyLabelVi()}"
+            : "THREE GUARDIANS THREATEN OUR PLANET";
+        TMP_Text sub = CreateUiText("Subtitle", root, subMessage, isGameplayMode ? 34 : 32, new Color(0.68f, 0.86f, 1f, 0.95f), new Vector2(0f, isGameplayMode ? 105f : 88f), new Vector2(1300f, 58f), useUnicode: isGameplayMode);
+        if (isGameplayMode) sub.fontStyle = FontStyles.Bold;
 
         // Nhân vật chạy phía trên thanh loading
         if (heroRunFrames != null && heroRunFrames.Length > 0)
@@ -105,7 +161,10 @@ public class LoadingController : MonoBehaviour
         barBg.type = barBgSprite != null ? Image.Type.Sliced : Image.Type.Simple;
         barBg.raycastTarget = false;
 
-        progressFillImage = CreateUiImage("BarFill", barContainer, new Color(0.28f, 0.88f, 0.96f, 1f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        Color fillColor = isGameplayMode
+            ? new Color(1f, 0.84f, 0.34f, 1f)
+            : new Color(0.28f, 0.88f, 0.96f, 1f);
+        progressFillImage = CreateUiImage("BarFill", barContainer, fillColor, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         progressFillImage.sprite = barFillSprite;
         progressFillImage.type = Image.Type.Filled;
         progressFillImage.fillMethod = Image.FillMethod.Horizontal;
@@ -113,18 +172,41 @@ public class LoadingController : MonoBehaviour
         progressFillImage.fillAmount = 0f;
         progressFillImage.raycastTarget = false;
 
-        statusLabel = CreateUiText("StatusText", root, LoadingTips[0], 30, new Color(0.88f, 0.93f, 1f, 0.9f), new Vector2(0f, -220f), new Vector2(900f, 50f));
-        percentLabel = CreateUiText("PercentText", root, "0%", 28, new Color(1f, 0.9f, 0.45f, 1f), new Vector2(0f, -155f), new Vector2(180f, 44f));
+        string[] activeTips = isGameplayMode ? GameplayTips : BootTips;
+        statusLabel = CreateUiText("StatusText", root, activeTips[0], 30, new Color(0.92f, 0.96f, 1f, 0.95f), new Vector2(0f, -225f), new Vector2(1200f, 54f), useUnicode: isGameplayMode);
+        if (isGameplayMode) statusLabel.fontStyle = FontStyles.Bold;
+        percentLabel = CreateUiText("PercentText", root, "0%", 28, new Color(1f, 0.95f, 0.65f, 1f), new Vector2(0f, -155f), new Vector2(180f, 44f), useUnicode: false);
 
         fadeCurtain = CreateUiImage("FadeCurtain", root, new Color(0f, 0f, 0f, 1f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         fadeCurtain.raycastTarget = false;
+    }
+
+    private void BuildGameplayDecor(RectTransform root)
+    {
+        Sprite disk = ProceduralArtHelper.CreateDiskSprite(48);
+        Sprite beam = ProceduralArtHelper.CreateBeamSprite();
+        earthFrames = ProceduralArtHelper.CreatePixelEarthFrames(12, 36);
+
+        Image earthGlow = CreateUiImage("EarthGlow", root, disk, new Color(0.24f, 0.82f, 1f, 0.25f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 345f), new Vector2(260f, 260f));
+        earthGlow.raycastTarget = false;
+
+        earthIcon = CreateUiImage("EarthMini", root, earthFrames[0], new Color(1f, 1f, 1f, 0.95f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 345f), new Vector2(145f, 145f));
+        earthIcon.raycastTarget = false;
+
+        // Cổng luồng sáng trời chờ ở cuối thanh chạy bên phải để nhân vật tiến vào rồi giáng xuống map
+        portalBeamGlow = CreateUiImage("SkyPortalBeam", root, beam, new Color(1f, 0.93f, 0.55f, 0.52f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(345f, 190f), new Vector2(150f, 680f));
+        portalBeamGlow.raycastTarget = false;
+        portalBeamRect = portalBeamGlow.rectTransform;
+
+        Image portalFloor = CreateUiImage("SkyPortalFloor", root, disk, new Color(1f, 0.94f, 0.60f, 0.45f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(345f, -110f), new Vector2(190f, 64f));
+        portalFloor.raycastTarget = false;
     }
 
     private IEnumerator LoadNextSceneRoutine()
     {
         yield return FadeCurtain(1f, 0f, 0.35f);
 
-        AsyncOperation loadOp = SceneManager.LoadSceneAsync(nextSceneName);
+        AsyncOperation loadOp = SceneManager.LoadSceneAsync(activeTargetScene);
         if (loadOp != null)
         {
             loadOp.allowSceneActivation = false;
@@ -133,11 +215,14 @@ public class LoadingController : MonoBehaviour
         float elapsed = 0f;
         int frameIndex = 0;
         float animTimer = 0f;
+        int earthFrame = 0;
+        float earthTimer = 0f;
+        string[] activeTips = isGameplayMode ? GameplayTips : BootTips;
 
         while (true)
         {
             elapsed += Time.unscaledDeltaTime;
-            float timeProgress = Mathf.Clamp01(elapsed / Mathf.Max(0.5f, minDisplayDuration));
+            float timeProgress = Mathf.Clamp01(elapsed / Mathf.Max(0.5f, activeDuration));
             float asyncProgress = loadOp != null ? Mathf.Clamp01(loadOp.progress / 0.9f) : 1f;
             float shownProgress = Mathf.Min(timeProgress, asyncProgress);
 
@@ -151,8 +236,25 @@ public class LoadingController : MonoBehaviour
             }
             if (statusLabel != null)
             {
-                int tipIdx = Mathf.Clamp(Mathf.FloorToInt(shownProgress * LoadingTips.Length), 0, LoadingTips.Length - 1);
-                statusLabel.text = LoadingTips[tipIdx];
+                int tipIdx = Mathf.Clamp(Mathf.FloorToInt(shownProgress * activeTips.Length), 0, activeTips.Length - 1);
+                statusLabel.text = activeTips[tipIdx];
+            }
+
+            if (earthIcon != null && earthFrames != null && earthFrames.Length > 0)
+            {
+                earthTimer += Time.unscaledDeltaTime;
+                if (earthTimer >= 0.14f)
+                {
+                    earthTimer = 0f;
+                    earthFrame = (earthFrame + 1) % earthFrames.Length;
+                    earthIcon.sprite = earthFrames[earthFrame];
+                }
+            }
+
+            if (portalBeamGlow != null && portalBeamRect != null)
+            {
+                float pulse = 0.85f + 0.25f * Mathf.Sin(elapsed * 7f) + shownProgress * 0.4f;
+                portalBeamRect.sizeDelta = new Vector2(130f * pulse, 680f);
             }
 
             if (heroIcon != null && heroRunFrames != null && heroRunFrames.Length > 0)
@@ -170,14 +272,23 @@ public class LoadingController : MonoBehaviour
                 }
             }
 
-            if (shownProgress >= 0.999f && elapsed >= minDisplayDuration)
+            if (shownProgress >= 0.999f && elapsed >= activeDuration)
             {
                 break;
             }
             yield return null;
         }
 
-        yield return FadeCurtain(0f, 1f, 0.35f);
+        if (isGameplayMode && fadeCurtain != null)
+        {
+            // Chớp sáng vàng trắng nối liền mạch vào hiệu ứng luồng sáng từ trên trời rơi xuống ở Scene Game
+            fadeCurtain.color = new Color(1f, 0.97f, 0.84f, 0f);
+            yield return FadeCurtain(0f, 1f, 0.35f);
+        }
+        else
+        {
+            yield return FadeCurtain(0f, 1f, 0.35f);
+        }
 
         if (loadOp != null)
         {
@@ -185,7 +296,17 @@ public class LoadingController : MonoBehaviour
         }
         else
         {
-            SceneManager.LoadScene(nextSceneName);
+            SceneManager.LoadScene(activeTargetScene);
+        }
+    }
+
+    private static string GetDifficultyLabelVi()
+    {
+        switch (MapSelectionManager.SelectedDifficulty)
+        {
+            case GameDifficulty.Easy: return "DỄ";
+            case GameDifficulty.Hard: return "KHÓ";
+            default: return "THƯỜNG";
         }
     }
 
@@ -217,6 +338,13 @@ public class LoadingController : MonoBehaviour
         }
     }
 
+    private Image CreateUiImage(string name, Transform parent, Sprite sprite, Color color, Vector2 anchorMin, Vector2 anchorMax, Vector2 anchoredPos, Vector2 sizeDelta)
+    {
+        Image img = CreateUiImage(name, parent, color, anchorMin, anchorMax, anchoredPos, sizeDelta);
+        img.sprite = sprite;
+        return img;
+    }
+
     private Image CreateUiImage(string name, Transform parent, Color color, Vector2 anchorMin, Vector2 anchorMax, Vector2 anchoredPos, Vector2 sizeDelta)
     {
         GameObject go = new GameObject(name);
@@ -231,7 +359,7 @@ public class LoadingController : MonoBehaviour
         return img;
     }
 
-    private TMP_Text CreateUiText(string name, Transform parent, string text, float fontSize, Color color, Vector2 anchoredPos, Vector2 sizeDelta)
+    private TMP_Text CreateUiText(string name, Transform parent, string text, float fontSize, Color color, Vector2 anchoredPos, Vector2 sizeDelta, bool useUnicode = false)
     {
         GameObject go = new GameObject(name);
         RectTransform rt = go.AddComponent<RectTransform>();
@@ -242,7 +370,14 @@ public class LoadingController : MonoBehaviour
         rt.sizeDelta = sizeDelta;
 
         TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
-        if (pixelFont != null) tmp.font = pixelFont;
+        if (useUnicode && unicodeFont != null)
+        {
+            tmp.font = unicodeFont;
+        }
+        else if (pixelFont != null)
+        {
+            tmp.font = pixelFont;
+        }
         tmp.text = text;
         tmp.fontSize = fontSize;
         tmp.color = color;

@@ -643,8 +643,9 @@ public class PlayerController : MonoBehaviour
     }
 
     private void AddWeapon(int index){
-        activeWeapons.Add(inactiveWeapons[index]);
-        inactiveWeapons[index].gameObject.SetActive(true);
+        Weapon chosen = inactiveWeapons[index];
+        activeWeapons.Add(chosen);
+        chosen.gameObject.SetActive(!IsCutsceneLocked);
         inactiveWeapons.RemoveAt(index);
     }
 

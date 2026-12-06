@@ -78,7 +78,8 @@ public class MenuManager : MonoBehaviour
         }
         MapSelectionManager.SelectedMapIndex = 0;
         RunSaveManager.ClearSave();
-        SceneManager.LoadScene("Game");
+        LoadingController.RequestGameplayLoading("Game", 2.5f);
+        SceneManager.LoadScene("Loading");
     }
 
     public void OpenMapSelectPanel(){
