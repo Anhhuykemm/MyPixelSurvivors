@@ -47,6 +47,7 @@ public class Enemy : MonoBehaviour
         isBoss = boss;
         if (isBoss)
         {
+            experienceToGive = 0;
             if (activeBossController == null) activeBossController = GetComponent<IBossController>();
             if (activeBossController == null)
             {
@@ -106,7 +107,7 @@ public class Enemy : MonoBehaviour
         health = stats.health;
         damage = stats.damage;
         moveSpeed = Mathf.Abs(stats.moveSpeed);
-        experienceToGive = stats.experienceToGive;
+        experienceToGive = isBoss ? 0 : stats.experienceToGive;
         pushTime = stats.pushTime;
 
         if (stats.destroyEffect != null)
@@ -231,23 +232,23 @@ public class Enemy : MonoBehaviour
             {
                 Instantiate(destroyEffect, effectPos, Quaternion.identity);
             }
-            PlayerController.Instance.GetExperience(experienceToGive);
             if (isBoss)
             {
                 AudioController.Instance?.PlayBossExplosion();
-            }
-            else
-            {
-                AudioController.Instance.PlayModifiedSound(AudioController.Instance.enemyDie);
-            }
 
-            if (isBoss)
-            {
                 EnemySpawner spawner = FindFirstObjectByType<EnemySpawner>();
                 if (spawner != null)
                 {
                     spawner.NotifyBossDefeated(this);
                 }
+            }
+            else
+            {
+                if (experienceToGive > 0)
+                {
+                    PlayerController.Instance?.GetExperience(experienceToGive);
+                }
+                AudioController.Instance?.PlayModifiedSound(AudioController.Instance?.enemyDie);
             }
         }
     }

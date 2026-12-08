@@ -63,6 +63,12 @@ public class MapSelectUI : MonoBehaviour
     {
         if (buttons == null) return;
 
+        if (MainMenuVisualsController.Instance != null)
+        {
+            MainMenuVisualsController.Instance.ApplyDifficultySelectionVisual(selectedIndex);
+            return;
+        }
+
         for (int i = 0; i < buttons.Length; i++)
         {
             if (buttons[i] != null && buttons[i].targetGraphic != null)

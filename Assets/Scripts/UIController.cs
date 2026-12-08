@@ -40,6 +40,11 @@ public class UIController : MonoBehaviour
     [SerializeField] private TMP_Text bossBlindText;
     [SerializeField] private Color bossBlindColor = new Color(0f, 0f, 0f, 1f);
 
+    [Header("Player Hurt UI")]
+    [SerializeField] private Color playerHurtColor = new Color(0.92f, 0.08f, 0.12f, 1f);
+    [SerializeField] private float playerHurtFlashDuration = 0.34f;
+    [SerializeField] private float playerHurtMaxAlpha = 0.62f;
+
     [Header("Dash Cooldown UI")]
     [SerializeField] private RectTransform dashCooldownFill;
     [SerializeField] private UnityEngine.UI.Image dashCooldownFillImage;
@@ -63,6 +68,16 @@ public class UIController : MonoBehaviour
     private Color bossBlindTextBaseColor = new Color(0.85f, 0.68f, 1f, 1f);
     private bool slowDebuffActive;
     private bool reverseDebuffActive;
+    private UnityEngine.UI.Image playerHurtOverlay;
+    private Sprite cachedHurtVignetteSprite;
+    private float playerHurtRemaining;
+    private float playerHurtCurrentDuration = 0.34f;
+    private float playerHurtCurrentMaxAlpha = 0.62f;
+    private UnityEngine.UI.Image healthFillImage;
+    private Color baseHealthFillColor = Color.white;
+    private Color baseHealthTextColor = Color.white;
+    private Vector3 baseHealthSliderScale = Vector3.one;
+    private bool healthVisualsCached;
 
     void Awake(){
         if (Instance != null && Instance != this){
@@ -71,6 +86,45 @@ public class UIController : MonoBehaviour
             Instance = this;
         }
         CacheWarningBaseColors();
+        CacheHealthFeedbackVisuals();
+        EnsurePauseMenuVisuals();
+        EnsureGameOverVisuals();
+    }
+
+    private static T EnsureVisualsController<T>(GameObject target) where T : MonoBehaviour{
+        if (target == null) return null;
+        T visuals = target.GetComponent<T>();
+        if (visuals == null){
+            visuals = target.AddComponent<T>();
+        }
+        return visuals;
+    }
+
+    private void EnsurePauseMenuVisuals(){
+        EnsureVisualsController<PauseMenuVisualsController>(pausePanel)?.Initialize();
+    }
+
+    private GameOverVisualsController EnsureGameOverVisuals(){
+        GameOverVisualsController visuals = EnsureVisualsController<GameOverVisualsController>(gameOverPanel);
+        visuals?.Initialize();
+        return visuals;
+    }
+
+    /// <summary>
+    /// Hiển thị màn hình Game Over mới kèm thống kê trận đấu.
+    /// </summary>
+    public void ShowGameOverScreen(bool isNewRecord = false, float bestTime = 0f){
+        if (levelUpPanel != null) levelUpPanel.SetActive(false);
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (stageClearPanel != null) stageClearPanel.SetActive(false);
+        if (continueCountdownPanel != null) continueCountdownPanel.SetActive(false);
+        Time.timeScale = 1f;
+
+        if (gameOverPanel != null){
+            GameOverVisualsController visuals = EnsureGameOverVisuals();
+            visuals?.SetSummaryData(isNewRecord, bestTime);
+            gameOverPanel.SetActive(true);
+        }
     }
 
     public void UpdateHealthSlider(){
@@ -286,9 +340,126 @@ public class UIController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Kích hoạt hiệu ứng chớp đỏ viền màn hình và thanh máu khi người chơi trúng đòn.
+    /// </summary>
+    public void TriggerPlayerHurtFeedback(bool heavyHit = true){
+        CacheHealthFeedbackVisuals();
+        EnsurePlayerHurtOverlay();
+
+        playerHurtCurrentDuration = heavyHit ? Mathf.Max(0.15f, playerHurtFlashDuration) : Mathf.Max(0.12f, playerHurtFlashDuration * 0.65f);
+        playerHurtCurrentMaxAlpha = heavyHit ? playerHurtMaxAlpha : playerHurtMaxAlpha * 0.5f;
+        playerHurtRemaining = playerHurtCurrentDuration;
+
+        if (Time.timeScale > 0f){
+            ApplyPlayerHurtVisuals(1f);
+        }
+    }
+
+    public void ResetPlayerHurtVisuals(){
+        playerHurtRemaining = 0f;
+        if (playerHurtOverlay != null){
+            playerHurtOverlay.gameObject.SetActive(false);
+        }
+        RestoreHealthBarVisuals();
+    }
+
+    private void CacheHealthFeedbackVisuals(){
+        if (healthVisualsCached) return;
+        if (playerHealthSlider != null){
+            baseHealthSliderScale = playerHealthSlider.transform.localScale;
+            if (playerHealthSlider.fillRect != null){
+                healthFillImage = playerHealthSlider.fillRect.GetComponent<UnityEngine.UI.Image>();
+                if (healthFillImage != null){
+                    baseHealthFillColor = healthFillImage.color;
+                }
+            }
+        }
+        if (healthText != null){
+            baseHealthTextColor = healthText.color;
+        }
+        healthVisualsCached = true;
+    }
+
+    private void EnsurePlayerHurtOverlay(){
+        if (playerHurtOverlay != null) return;
+
+        Transform targetParent = bossRedOverlay != null ? bossRedOverlay.transform.parent : null;
+        if (targetParent == null && playerHealthSlider != null){
+            Canvas canvas = playerHealthSlider.GetComponentInParent<Canvas>();
+            if (canvas != null){
+                targetParent = canvas.transform;
+            }
+        }
+        if (targetParent == null) return;
+
+        if (cachedHurtVignetteSprite == null){
+            cachedHurtVignetteSprite = CreateVignetteSprite(0.42f, 1.0f, 0f, 1f, 0.55f);
+        }
+
+        GameObject overlayObj = new GameObject("PlayerHurtOverlay", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+        overlayObj.transform.SetParent(targetParent, false);
+        if (bossRedOverlay != null){
+            overlayObj.transform.SetSiblingIndex(bossRedOverlay.transform.GetSiblingIndex() + 1);
+        } else {
+            overlayObj.transform.SetSiblingIndex(0);
+        }
+
+        RectTransform rt = overlayObj.GetComponent<RectTransform>();
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+
+        playerHurtOverlay = overlayObj.GetComponent<UnityEngine.UI.Image>();
+        playerHurtOverlay.sprite = cachedHurtVignetteSprite;
+        playerHurtOverlay.type = UnityEngine.UI.Image.Type.Simple;
+        playerHurtOverlay.preserveAspect = false;
+        playerHurtOverlay.raycastTarget = false;
+        playerHurtOverlay.color = new Color(playerHurtColor.r, playerHurtColor.g, playerHurtColor.b, 0f);
+        overlayObj.SetActive(false);
+    }
+
+    private void ApplyPlayerHurtVisuals(float intensity){
+        float clamped = Mathf.Clamp01(intensity);
+        if (playerHurtOverlay != null){
+            if (!playerHurtOverlay.gameObject.activeSelf){
+                playerHurtOverlay.gameObject.SetActive(true);
+            }
+            playerHurtOverlay.color = new Color(playerHurtColor.r, playerHurtColor.g, playerHurtColor.b, playerHurtCurrentMaxAlpha * clamped);
+        }
+        if (healthVisualsCached){
+            if (healthFillImage != null){
+                healthFillImage.color = Color.Lerp(baseHealthFillColor, new Color(1f, 0.25f, 0.25f, 1f), clamped);
+            }
+            if (healthText != null){
+                healthText.color = Color.Lerp(baseHealthTextColor, new Color(1f, 0.35f, 0.35f, 1f), clamped);
+            }
+            if (playerHealthSlider != null){
+                playerHealthSlider.transform.localScale = baseHealthSliderScale * (1f + 0.08f * clamped);
+            }
+        }
+    }
+
+    private void RestoreHealthBarVisuals(){
+        if (!healthVisualsCached) return;
+        if (healthFillImage != null){
+            healthFillImage.color = baseHealthFillColor;
+        }
+        if (healthText != null){
+            healthText.color = baseHealthTextColor;
+        }
+        if (playerHealthSlider != null){
+            playerHealthSlider.transform.localScale = baseHealthSliderScale;
+        }
+    }
+
     private void EnsureBlindVignetteSprite(){
         if (cachedBlindVignetteSprite != null) return;
+        cachedBlindVignetteSprite = CreateVignetteSprite(0.04f, 0.14f, 0.68f, 1f, 0f);
+    }
 
+    private static Sprite CreateVignetteSprite(float innerStop, float outerStop, float innerAlpha, float outerAlpha, float boxBlend){
         const int size = 128;
         Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
         {
@@ -301,14 +472,18 @@ public class UIController : MonoBehaviour
 
         for (int y = 0; y < size; y++){
             for (int x = 0; x < size; x++){
-                float dist = Vector2.Distance(new Vector2(x, y), center) / maxRadius;
-                float t = Mathf.SmoothStep(0.04f, 0.14f, dist);
-                float alpha = Mathf.Lerp(0.68f, 1.0f, t);
+                float dx = Mathf.Abs(x - center.x) / maxRadius;
+                float dy = Mathf.Abs(y - center.y) / maxRadius;
+                float radialDist = Mathf.Sqrt(dx * dx + dy * dy);
+                float boxDist = Mathf.Max(dx, dy);
+                float dist = Mathf.Lerp(radialDist, boxDist, boxBlend);
+                float t = Mathf.SmoothStep(innerStop, outerStop, dist);
+                float alpha = Mathf.Lerp(innerAlpha, outerAlpha, t);
                 tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
             }
         }
         tex.Apply();
-        cachedBlindVignetteSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
     }
 
     private void CacheWarningBaseColors(){
@@ -343,7 +518,7 @@ public class UIController : MonoBehaviour
     }
 
     void LateUpdate(){
-        if (!bossCombatActive && bossBlindRemaining <= 0f){
+        if (!bossCombatActive && bossBlindRemaining <= 0f && playerHurtRemaining <= 0f){
             return;
         }
 
@@ -360,7 +535,24 @@ public class UIController : MonoBehaviour
             if (bossBlindText != null && bossBlindText.gameObject.activeSelf){
                 bossBlindText.gameObject.SetActive(false);
             }
+            if (playerHurtOverlay != null && playerHurtOverlay.gameObject.activeSelf){
+                playerHurtOverlay.gameObject.SetActive(false);
+            }
+            RestoreHealthBarVisuals();
             return;
+        }
+
+        if (playerHurtRemaining > 0f){
+            playerHurtRemaining = Mathf.Max(0f, playerHurtRemaining - Time.deltaTime);
+            if (playerHurtRemaining <= 0f){
+                if (playerHurtOverlay != null && playerHurtOverlay.gameObject.activeSelf){
+                    playerHurtOverlay.gameObject.SetActive(false);
+                }
+                RestoreHealthBarVisuals();
+            } else {
+                float normalized = playerHurtCurrentDuration > 0.001f ? Mathf.Clamp01(playerHurtRemaining / playerHurtCurrentDuration) : 0f;
+                ApplyPlayerHurtVisuals(Mathf.Pow(normalized, 1.35f));
+            }
         }
 
         if (bossBlindRemaining > 0f){

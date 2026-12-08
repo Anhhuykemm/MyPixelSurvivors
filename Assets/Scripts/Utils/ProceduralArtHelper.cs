@@ -71,12 +71,23 @@ public static class ProceduralArtHelper
 
     public static Sprite CreatePixelCardSprite(int width = 32, int height = 32, int borderPx = 2)
     {
+        return CreatePixelCardSprite(
+            width,
+            height,
+            borderPx,
+            new Color(0.55f, 0.85f, 1f, 0.85f),
+            new Color(0.05f, 0.09f, 0.20f, 0.88f),
+            false);
+    }
+
+    public static Sprite CreatePixelCardSprite(int width, int height, int borderPx, Color borderCol, Color innerCol, bool bevelTop = false)
+    {
         Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
         tex.filterMode = FilterMode.Point;
         tex.wrapMode = TextureWrapMode.Clamp;
 
-        Color borderCol = new Color(0.55f, 0.85f, 1f, 0.85f);
-        Color innerCol = new Color(0.05f, 0.09f, 0.20f, 0.88f);
+        Color topBevelCol = Color.Lerp(innerCol, Color.white, 0.24f);
+        topBevelCol.a = innerCol.a;
 
         for (int y = 0; y < height; y++)
         {
@@ -90,7 +101,18 @@ public static class ProceduralArtHelper
                 }
 
                 bool isBorder = x < borderPx || x >= width - borderPx || y < borderPx || y >= height - borderPx;
-                tex.SetPixel(x, y, isBorder ? borderCol : innerCol);
+                if (isBorder)
+                {
+                    tex.SetPixel(x, y, borderCol);
+                }
+                else if (bevelTop && y >= height - borderPx - 1)
+                {
+                    tex.SetPixel(x, y, topBevelCol);
+                }
+                else
+                {
+                    tex.SetPixel(x, y, innerCol);
+                }
             }
         }
         tex.Apply();

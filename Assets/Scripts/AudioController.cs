@@ -35,6 +35,10 @@ public class AudioController : MonoBehaviour
     public AudioSource bossExplosion;
     public AudioSource skyBeam;
 
+    [Header("Player Feedback")]
+    [SerializeField] private AudioClip playerHurtClip;
+    [SerializeField, Range(0.1f, 1.5f)] private float playerHurtVolume = 0.85f;
+
     private AudioClip defaultMusicClip;
     private float baseMusicVolume = 0.403f;
     private float baseSkyBeamVolume = 1f;
@@ -43,6 +47,8 @@ public class AudioController : MonoBehaviour
     private bool pausedWarningClip;
     private Coroutine musicTransitionRoutine;
     private Coroutine skyBeamFadeRoutine;
+    private AudioSource playerHurtSource;
+    private float lastPlayerHurtSoundTime = -10f;
 
     private void Awake()
     {
@@ -61,6 +67,26 @@ public class AudioController : MonoBehaviour
         if (skyBeam != null)
         {
             baseSkyBeamVolume = skyBeam.volume;
+        }
+        InitializePlayerHurtSource();
+    }
+
+    private void InitializePlayerHurtSource()
+    {
+        AudioSource template = enemyDie != null ? enemyDie : directionalWeaponHit;
+        AudioClip clip = playerHurtClip != null ? playerHurtClip : (template != null ? template.clip : null);
+        if (clip == null) return;
+
+        GameObject hurtAudioObj = new GameObject("PlayerHurtAudio");
+        hurtAudioObj.transform.SetParent(transform, false);
+        playerHurtSource = hurtAudioObj.AddComponent<AudioSource>();
+        playerHurtSource.playOnAwake = false;
+        playerHurtSource.loop = false;
+        playerHurtSource.clip = clip;
+        playerHurtSource.spatialBlend = 0f;
+        if (template != null)
+        {
+            playerHurtSource.outputAudioMixerGroup = template.outputAudioMixerGroup;
         }
     }
 
@@ -100,6 +126,18 @@ public class AudioController : MonoBehaviour
     public void PlayBossRoar()
     {
         PlaySound(bossRoar);
+    }
+
+    public void PlayPlayerHurt(float volumeScale = 1f, float minInterval = 0.12f)
+    {
+        if (playerHurtSource == null || playerHurtSource.clip == null) return;
+        if (Time.unscaledTime - lastPlayerHurtSoundTime < minInterval) return;
+
+        lastPlayerHurtSoundTime = Time.unscaledTime;
+        playerHurtSource.pitch = Random.Range(0.76f, 0.90f);
+        playerHurtSource.volume = Mathf.Clamp01(playerHurtVolume * volumeScale);
+        playerHurtSource.Stop();
+        playerHurtSource.Play();
     }
 
     public void PlayBossExplosion()

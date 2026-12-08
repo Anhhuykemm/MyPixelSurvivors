@@ -29,6 +29,13 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float immunityDuration;
     [SerializeField] private float immunityTimer;
 
+    [Header("Hurt Feedback")]
+    [SerializeField] private float hurtFlashDuration = 0.22f;
+    [SerializeField] private Color hurtFlashColor = new Color(1f, 0.24f, 0.24f, 1f);
+    [SerializeField] private float hurtBlinkFrequency = 26f;
+    [SerializeField] private float hurtCameraShakeIntensity = 0.14f;
+    [SerializeField] private float hurtCameraShakeDuration = 0.16f;
+
     [Header("Dash Ability (Space)")]
     [SerializeField] private float dashSpeed = 11f;
     [SerializeField] private float dashDuration = 0.22f;
@@ -62,6 +69,8 @@ public class PlayerController : MonoBehaviour
     private Vector2 externalPullVelocity;
     private float externalPullTimer;
     private float burnFlashTimer;
+    private float hurtFlashTimer;
+    private float hurtBlinkTimer;
     private static Sprite cachedDustSprite;
 
     /// <summary>
@@ -227,6 +236,12 @@ public class PlayerController : MonoBehaviour
             if (burnFlashTimer > 0f){
                 burnFlashTimer = Mathf.Max(0f, burnFlashTimer - Time.deltaTime);
             }
+            if (hurtFlashTimer > 0f){
+                hurtFlashTimer = Mathf.Max(0f, hurtFlashTimer - Time.deltaTime);
+            }
+            if (hurtBlinkTimer > 0f){
+                hurtBlinkTimer = Mathf.Max(0f, hurtBlinkTimer - Time.deltaTime);
+            }
             RefreshPlayerTint();
         }
     }
@@ -290,8 +305,15 @@ public class PlayerController : MonoBehaviour
         if (bodySpriteRenderer == null) return;
         if (isDashing){
             bodySpriteRenderer.color = new Color(0.85f, 0.96f, 1f, 0.8f);
+        } else if (hurtFlashTimer > 0f){
+            float duration = Mathf.Max(0.05f, hurtFlashDuration);
+            float flashWave = 0.5f + 0.5f * Mathf.Sin((duration - hurtFlashTimer) * hurtBlinkFrequency * Mathf.PI);
+            bodySpriteRenderer.color = Color.Lerp(Color.white, hurtFlashColor, 0.55f + 0.45f * flashWave);
         } else if (burnFlashTimer > 0f){
             bodySpriteRenderer.color = new Color(1f, 0.45f, 0.25f, 1f);
+        } else if (hurtBlinkTimer > 0f){
+            float alpha = Mathf.Sin(hurtBlinkTimer * hurtBlinkFrequency) >= 0f ? 1f : 0.35f;
+            bodySpriteRenderer.color = new Color(1f, 0.68f, 0.68f, alpha);
         } else if (reverseControlsTimer > 0f){
             bodySpriteRenderer.color = new Color(0.88f, 0.56f, 1f, 1f);
         } else if (speedDebuffTimer > 0f){
@@ -327,6 +349,8 @@ public class PlayerController : MonoBehaviour
         externalPullTimer = 0f;
         externalPullVelocity = Vector2.zero;
         burnFlashTimer = 0f;
+        hurtFlashTimer = 0f;
+        hurtBlinkTimer = 0f;
         UIController.Instance?.UpdateSlowDebuffIndicator(false);
         UIController.Instance?.UpdateReverseDebuffIndicator(false);
         RefreshPlayerTint();
@@ -337,15 +361,7 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        playerHealth -= burnDamage;
-        burnFlashTimer = 0.16f;
-        RefreshPlayerTint();
-        UIController.Instance.UpdateHealthSlider();
-
-        if (playerHealth <= 0){
-            gameObject.SetActive(false);
-            GameManager.Instance.GameOver();
-        }
+        ApplyHealthDamage(burnDamage, true);
     }
 
     private void OnDisable(){
@@ -465,18 +481,42 @@ public class PlayerController : MonoBehaviour
     }
 
     public void TakeDamage(float damage){
-        if (IsCutsceneLocked || isDashing || (GameManager.Instance != null && GameManager.Instance.IsCountingDown)){
+        if (IsCutsceneLocked || isDashing || !gameObject.activeSelf || (GameManager.Instance != null && GameManager.Instance.IsCountingDown)){
             return;
         }
         if (!isImmune){
             isImmune = true;
             immunityTimer = immunityDuration;
-            playerHealth -= damage;
-            UIController.Instance.UpdateHealthSlider();
-            if (playerHealth <= 0){
-                gameObject.SetActive(false);
-                GameManager.Instance.GameOver();
-            }
+            ApplyHealthDamage(damage, false);
+        }
+    }
+
+    private void ApplyHealthDamage(float damage, bool isBurn){
+        if (damage <= 0f) return;
+
+        playerHealth = Mathf.Max(0f, playerHealth - damage);
+
+        if (isBurn){
+            burnFlashTimer = 0.16f;
+            AudioController.Instance?.PlayPlayerHurt(0.45f, 0.42f);
+        } else {
+            float flashDuration = Mathf.Max(0.05f, hurtFlashDuration);
+            hurtFlashTimer = flashDuration;
+            hurtBlinkTimer = Mathf.Max(flashDuration, immunityTimer);
+            GameManager.Instance?.TriggerScreenShake(hurtCameraShakeIntensity, hurtCameraShakeDuration);
+            AudioController.Instance?.PlayPlayerHurt(1f, 0.12f);
+        }
+
+        RefreshPlayerTint();
+        UIController.Instance?.UpdateHealthSlider();
+        UIController.Instance?.TriggerPlayerHurtFeedback(!isBurn);
+
+        Vector3 popupOffset = new Vector3(Random.Range(-0.18f, 0.18f), 0.45f, 0f);
+        DamageNumberController.Instance?.CreatePlayerDamageNumber(damage, BodyCenter + popupOffset, isBurn);
+
+        if (playerHealth <= 0f){
+            gameObject.SetActive(false);
+            GameManager.Instance?.GameOver();
         }
     }
 
@@ -748,6 +788,14 @@ public class PlayerController : MonoBehaviour
         Color c = tint;
         c.a = Mathf.Clamp01(alpha);
         bodySpriteRenderer.color = c;
+    }
+
+    public void GetCutsceneVisualSnapshot(out Sprite sprite, out bool flipX, out Vector3 worldScale, out int sortingLayerId, out int sortingOrder){
+        sprite = bodySpriteRenderer != null ? bodySpriteRenderer.sprite : null;
+        flipX = bodySpriteRenderer != null && bodySpriteRenderer.flipX;
+        worldScale = transform.lossyScale;
+        sortingLayerId = bodySpriteRenderer != null ? bodySpriteRenderer.sortingLayerID : 0;
+        sortingOrder = bodySpriteRenderer != null ? bodySpriteRenderer.sortingOrder : 5;
     }
 
     public void EndStageTransitionCutscene(float graceImmunitySeconds){

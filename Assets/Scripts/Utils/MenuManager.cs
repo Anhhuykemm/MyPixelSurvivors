@@ -44,12 +44,6 @@ public class MenuManager : MonoBehaviour
         bool hasSave = RunSaveManager.TryLoad(out RunSaveData savedRun);
         continueButton.interactable = hasSave;
 
-        if (continueButton.targetGraphic != null){
-            continueButton.targetGraphic.color = hasSave
-                ? new Color(0.55f, 1f, 0.6f, 1f)
-                : new Color(0.55f, 0.55f, 0.55f, 0.5f);
-        }
-
         if (continueButtonText != null){
             continueButtonText.text = hasSave
                 ? $"Continue (Stage {savedRun.mapIndex + 1} - {LeaderboardManager.FormatTime(savedRun.gameTime)})"
@@ -57,6 +51,14 @@ public class MenuManager : MonoBehaviour
             continueButtonText.color = hasSave
                 ? Color.white
                 : new Color(0.75f, 0.75f, 0.75f, 0.65f);
+        }
+
+        if (MainMenuVisualsController.Instance != null){
+            MainMenuVisualsController.Instance.ApplyContinueButtonStyle(hasSave);
+        } else if (continueButton.targetGraphic != null){
+            continueButton.targetGraphic.color = hasSave
+                ? new Color(0.55f, 1f, 0.6f, 1f)
+                : new Color(0.55f, 0.55f, 0.55f, 0.5f);
         }
     }
 

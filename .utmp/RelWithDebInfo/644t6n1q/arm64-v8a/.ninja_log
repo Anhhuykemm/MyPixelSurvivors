@@ -1,0 +1,12 @@
+# ninja log v5
+197	1567	8183390458885302	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	df3cfcb31fa5574c
+1574	2226	8183390465829994	D:/Downloads G/MyPixelSurvivors/MyPixelSurvivors/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/644t6n1q/obj/arm64-v8a/libswappywrapper.so	e278f99d2b80f7a0
+62	2783	8183390471271621	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	eb886a2d5e8c91fa
+29	2793	8183390471356837	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	6ada76441a47372f
+108	3050	8183390473891210	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	3465a7ffe644d9d9
+1	3233	8183390475584887	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	2127cd0d66adbfdf
+135	3281	8183390475789130	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	4c433a03dd4c8113
+44	3484	8183390478254538	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	eda65a372a82857
+82	4050	8183390484010530	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	1c58d23fef121068
+16	4350	8183390486893585	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	b5e3d2e27cc600b5
+4350	4665	8183390490272213	D:/Downloads G/MyPixelSurvivors/MyPixelSurvivors/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/644t6n1q/obj/arm64-v8a/libgame.so	f8502a71c27b00cd

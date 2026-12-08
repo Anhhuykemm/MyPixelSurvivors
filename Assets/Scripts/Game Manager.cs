@@ -551,6 +551,7 @@ public class GameManager : MonoBehaviour
     }
 
     public void GameOver(){
+        if (hasDied) return;
         hasDied = true;
         gameActive = false;
         IsCountingDown = false;
@@ -558,17 +559,24 @@ public class GameManager : MonoBehaviour
         EndBossEncounter(false, false);
         RunSaveManager.ClearSave();
 
+        float previousBest = 0f;
+        var topTimes = LeaderboardManager.GetTopTimes(MapSelectionManager.SelectedDifficulty);
+        if (topTimes.Count > 0){
+            previousBest = topTimes[0];
+        }
+        bool isNewRecord = gameTime > 0f && (previousBest <= 0f || gameTime > previousBest);
+
         if (!hasRecordedScore){
             hasRecordedScore = true;
             LeaderboardManager.RecordTime(gameTime, MapSelectionManager.SelectedDifficulty);
         }
-        StartCoroutine(ShowGameOverScreen());
-    }
 
-    IEnumerator ShowGameOverScreen(){
-        yield return new WaitForSeconds(1.5f);
-        UIController.Instance.gameOverPanel.SetActive(true);
-        AudioController.Instance.PlaySound(AudioController.Instance.gameOver);
+        float bestAfterSave = Mathf.Max(previousBest, gameTime);
+        DefeatCutsceneTransition.Play(
+            this,
+            PlayerController.Instance,
+            SetCameraTrackingTarget,
+            () => UIController.Instance?.ShowGameOverScreen(isNewRecord, bestAfterSave));
     }
 
     public void Restart(){
