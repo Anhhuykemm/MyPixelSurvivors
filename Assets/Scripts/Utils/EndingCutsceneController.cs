@@ -636,7 +636,7 @@ public class EndingCutsceneController : MonoBehaviour
         creditsScrollRect.sizeDelta = new Vector2(1120f, 640f);
         creditsScrollRect.anchoredPosition = new Vector2(0f, -520f);
 
-        Image cardBg = CreateUiImage("CreditsCardBackdrop", creditsScrollRect, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(1060f, 596f));
+        Image cardBg = CreateUiImage("CreditsCardBackdrop", creditsScrollRect, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(1040f, 510f));
         cardBg.sprite = PixelModalUIHelper.GetDefaultWindowSprite();
         cardBg.type = Image.Type.Sliced;
         cardBg.pixelsPerUnitMultiplier = 1.6f;
@@ -644,15 +644,15 @@ public class EndingCutsceneController : MonoBehaviour
 
         RectTransform cardRt = cardBg.rectTransform;
 
-        TMP_Text acHeader = CreateUiText("AfterCreditsHeader", cardRt, "AFTER CREDITS", 34, PixelModalUIHelper.PaletteGoldAccent, new Vector2(0f, 232f), new Vector2(960f, 52f), useUnicode: false);
+        TMP_Text acHeader = CreateUiText("AfterCreditsHeader", cardRt, "AFTER CREDITS", 34, PixelModalUIHelper.PaletteGoldAccent, new Vector2(0f, 186f), new Vector2(960f, 52f), useUnicode: false);
         acHeader.fontStyle = FontStyles.Bold;
         PixelModalUIHelper.ApplyPixelShadow(acHeader);
 
-        TMP_Text gameBrand = CreateUiText("CreditGameTitle", cardRt, "SAVE EARTH", 76, PixelModalUIHelper.PaletteCreamWhite, new Vector2(0f, 162f), new Vector2(960f, 92f), useUnicode: false);
+        TMP_Text gameBrand = CreateUiText("CreditGameTitle", cardRt, "SAVE EARTH", 76, PixelModalUIHelper.PaletteCreamWhite, new Vector2(0f, 114f), new Vector2(960f, 92f), useUnicode: false);
         gameBrand.fontStyle = FontStyles.Bold;
         PixelModalUIHelper.ApplyPixelShadow(gameBrand, new Vector2(3f, -3f));
 
-        Image creditBox = CreateUiImage("CreditsSubWindow", cardRt, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(920f, 252f));
+        Image creditBox = CreateUiImage("CreditsSubWindow", cardRt, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -12f), new Vector2(880f, 162f));
         creditBox.sprite = PixelModalUIHelper.GetSubWindowSprite();
         creditBox.type = Image.Type.Sliced;
         creditBox.pixelsPerUnitMultiplier = 1.9f;
@@ -660,30 +660,19 @@ public class EndingCutsceneController : MonoBehaviour
 
         RectTransform subRt = creditBox.rectTransform;
 
-        TMP_Text devRole = CreateUiText("DevRoleLabel", subRt, "NGƯỜI LÀM GAME  /  GAME DEVELOPER", 24, PixelModalUIHelper.PaletteSoftSteel, new Vector2(0f, 82f), new Vector2(860f, 38f), useUnicode: true);
+        TMP_Text devRole = CreateUiText("DevRoleLabel", subRt, "NGƯỜI LÀM GAME  /  GAME DEVELOPER", 25, PixelModalUIHelper.PaletteSoftSteel, new Vector2(0f, 30f), new Vector2(820f, 38f), useUnicode: true);
         devRole.fontStyle = FontStyles.Bold;
         PixelModalUIHelper.ApplyPixelShadow(devRole);
 
-        TMP_Text devName = CreateUiText("DevNameText", subRt, "ĐẶNG QUANG HUY", 50, PixelModalUIHelper.PaletteCreamWhite, new Vector2(0f, 36f), new Vector2(880f, 68f), useUnicode: true);
+        TMP_Text devName = CreateUiText("DevNameText", subRt, "ĐẶNG QUANG HUY", 54, PixelModalUIHelper.PaletteGoldAccent, new Vector2(0f, -22f), new Vector2(840f, 70f), useUnicode: true);
         devName.fontStyle = FontStyles.Bold;
         PixelModalUIHelper.ApplyPixelShadow(devName, new Vector2(3f, -3f));
 
-        Image divider = CreateUiImage("CreditsDivider", subRt, new Color(0.56f, 0.68f, 0.80f, 0.36f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(820f, 2f));
-        divider.raycastTarget = false;
-
-        TMP_Text advRole = CreateUiText("AdvisorRoleLabel", subRt, "GIÁO VIÊN HƯỚNG DẪN  /  SUPERVISOR", 24, PixelModalUIHelper.PaletteSoftSteel, new Vector2(0f, -38f), new Vector2(860f, 38f), useUnicode: true);
-        advRole.fontStyle = FontStyles.Bold;
-        PixelModalUIHelper.ApplyPixelShadow(advRole);
-
-        TMP_Text advisorName = CreateUiText("AdvisorNameText", subRt, "NGUYỄN MINH ĐỨC", 50, PixelModalUIHelper.PaletteGoldAccent, new Vector2(0f, -84f), new Vector2(880f, 68f), useUnicode: true);
-        advisorName.fontStyle = FontStyles.Bold;
-        PixelModalUIHelper.ApplyPixelShadow(advisorName, new Vector2(3f, -3f));
-
-        TMP_Text thanksVn = CreateUiText("ThanksVn", cardRt, "Cảm ơn bạn đã chiến đấu và bảo vệ Trái Đất thành công!", 28, PixelModalUIHelper.PaletteCreamWhite, new Vector2(0f, -178f), new Vector2(980f, 48f), useUnicode: true);
+        TMP_Text thanksVn = CreateUiText("ThanksVn", cardRt, "Cảm ơn bạn đã chiến đấu và bảo vệ Trái Đất thành công!", 28, PixelModalUIHelper.PaletteCreamWhite, new Vector2(0f, -140f), new Vector2(960f, 48f), useUnicode: true);
         thanksVn.fontStyle = FontStyles.Bold;
         PixelModalUIHelper.ApplyPixelShadow(thanksVn);
 
-        TMP_Text thanksEn = CreateUiText("ThanksEn", cardRt, $"CLEAR TIME: {LeaderboardManager.FormatTime(PendingSurvivalTime)}   |   THANK YOU FOR PLAYING!", 25, PixelModalUIHelper.PaletteSoftSteel, new Vector2(0f, -226f), new Vector2(980f, 42f), useUnicode: false);
+        TMP_Text thanksEn = CreateUiText("ThanksEn", cardRt, $"CLEAR TIME: {LeaderboardManager.FormatTime(PendingSurvivalTime)}   |   THANK YOU FOR PLAYING!", 25, PixelModalUIHelper.PaletteSoftSteel, new Vector2(0f, -188f), new Vector2(960f, 42f), useUnicode: false);
         thanksEn.fontStyle = FontStyles.Bold;
         PixelModalUIHelper.ApplyPixelShadow(thanksEn);
 

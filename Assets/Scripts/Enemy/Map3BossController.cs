@@ -49,8 +49,8 @@ public class Map3BossController : MonoBehaviour, IBossController
     [Header("Skill 3: Burning Halo Aura")]
     [SerializeField] private float burnAuraDuration = 5.0f;
     [SerializeField] private float burnAuraRadius = 3.8f;
-    [SerializeField] private float burnTickInterval = 0.45f;
-    [SerializeField] private float burnDamagePerTick = 0.5f;
+    [SerializeField] private float burnTickInterval = 0.85f;
+    [SerializeField] private float burnDamagePerTick = 1f;
     [SerializeField] private Color burnAuraColor = new Color(1f, 0.42f, 0.08f, 0.85f);
 
     [Header("Skill 4: Intimidating Roar (Slow)")]

@@ -325,8 +325,8 @@ MonoBehaviour:
   comboPunchDamageScale: 0.7
   burnAuraDuration: 5
   burnAuraRadius: 3.8
-  burnTickInterval: 0.45
-  burnDamagePerTick: 0.5
+  burnTickInterval: 0.85
+  burnDamagePerTick: 1
   burnAuraColor: {r: 1, g: 0.42, b: 0.08, a: 0.85}
   roarWindup: 0.35
   roarFollowThrough: 0.35

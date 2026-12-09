@@ -347,9 +347,15 @@ public class PauseMenuVisualsController : MonoBehaviour
         string formattedTime = GameManager.Instance != null ? LeaderboardManager.FormatTime(GameManager.Instance.gameTime) : "0:00";
 
         int level = PlayerController.Instance != null ? PlayerController.Instance.currentLevel : 1;
-        string hpText = PlayerController.Instance != null
-            ? $"{PlayerController.Instance.playerHealth:0.#}/{PlayerController.Instance.playerMaxHealth:0.#}"
-            : "-/-";
+        string hpText = "-";
+        if (PlayerController.Instance != null)
+        {
+            int maxHp = Mathf.Max(1, Mathf.RoundToInt(PlayerController.Instance.playerMaxHealth));
+            int currentHp = PlayerController.Instance.playerHealth > 0f
+                ? Mathf.Clamp(Mathf.CeilToInt(PlayerController.Instance.playerHealth), 1, maxHp)
+                : 0;
+            hpText = $"{currentHp}/{maxHp}";
+        }
 
         statsSummaryText.text = $"STAGE {currentStage}/{totalStages}  |  {difficulty}  |  LV {level}  |  TIME {formattedTime}  |  HP {hpText}";
     }

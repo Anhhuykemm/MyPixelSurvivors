@@ -496,7 +496,9 @@ public class PlayerController : MonoBehaviour
     private void ApplyHealthDamage(float damage, bool isBurn){
         if (damage <= 0f) return;
 
-        playerHealth = Mathf.Max(0f, playerHealth - damage);
+        int actualDamage = Mathf.Max(1, Mathf.RoundToInt(damage));
+        int currentIntHp = playerHealth > 0f ? Mathf.Max(1, Mathf.RoundToInt(playerHealth)) : 0;
+        playerHealth = Mathf.Max(0, currentIntHp - actualDamage);
 
         if (isBurn){
             burnFlashTimer = 0.16f;
@@ -514,7 +516,7 @@ public class PlayerController : MonoBehaviour
         UIController.Instance?.TriggerPlayerHurtFeedback(!isBurn);
 
         Vector3 popupOffset = new Vector3(Random.Range(-0.18f, 0.18f), 0.45f, 0f);
-        DamageNumberController.Instance?.CreatePlayerDamageNumber(damage, BodyCenter + popupOffset, isBurn);
+        DamageNumberController.Instance?.CreatePlayerDamageNumber(actualDamage, BodyCenter + popupOffset, isBurn);
 
         if (playerHealth <= 0f){
             gameObject.SetActive(false);
@@ -622,8 +624,8 @@ public class PlayerController : MonoBehaviour
 
         SnapCamerasToPosition(newPos);
 
-        playerMaxHealth = Mathf.Max(1f, save.playerMaxHealth);
-        playerHealth = Mathf.Clamp(save.playerHealth, 1f, playerMaxHealth);
+        playerMaxHealth = Mathf.Max(1, Mathf.RoundToInt(save.playerMaxHealth));
+        playerHealth = Mathf.Clamp(Mathf.RoundToInt(save.playerHealth), 1, Mathf.RoundToInt(playerMaxHealth));
         moveSpeed = Mathf.Max(0.1f, save.moveSpeed);
         currentLevel = Mathf.Clamp(save.currentLevel, 1, Mathf.Max(1, playerLevels.Count));
         experience = Mathf.Max(0, save.experience);

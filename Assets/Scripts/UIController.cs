@@ -128,9 +128,13 @@ public class UIController : MonoBehaviour
     }
 
     public void UpdateHealthSlider(){
-        playerHealthSlider.maxValue = PlayerController.Instance.playerMaxHealth;
-        playerHealthSlider.value = PlayerController.Instance.playerHealth;
-        healthText.text = playerHealthSlider.value + " / " + playerHealthSlider.maxValue;
+        int maxHp = Mathf.Max(1, Mathf.RoundToInt(PlayerController.Instance.playerMaxHealth));
+        int currentHp = PlayerController.Instance.playerHealth > 0f
+            ? Mathf.Clamp(Mathf.CeilToInt(PlayerController.Instance.playerHealth), 1, maxHp)
+            : 0;
+        playerHealthSlider.maxValue = maxHp;
+        playerHealthSlider.value = currentHp;
+        healthText.text = $"{currentHp} / {maxHp}";
     }
 
     public void UpdateExperienceSlider(){
