@@ -120,6 +120,227 @@ public static class ProceduralArtHelper
         return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), width, 0, SpriteMeshType.FullRect, border);
     }
 
+    public enum PokemonButtonTone
+    {
+        Standard,
+        Primary,
+        Highlight,
+        MutedDanger,
+        Disabled
+    }
+
+    /// <summary>
+    /// Tạo khung cửa sổ pixel theo phong cách hộp thoại Pokémon GBA/DS:
+    /// góc bo bậc thang, viền tối ngoài, khung nổi 2 lớp và nền trầm gọn.
+    /// </summary>
+    public static Sprite CreatePokemonWindowSprite(Color? customFill = null, Color? customRimLight = null, Color? customRimMid = null)
+    {
+        const int size = 24;
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Point;
+        tex.wrapMode = TextureWrapMode.Clamp;
+
+        Color outline = new Color(0.06f, 0.09f, 0.14f, 1f);
+        Color rimLight = customRimLight ?? new Color(0.56f, 0.68f, 0.80f, 1f);
+        Color rimMid = customRimMid ?? new Color(0.24f, 0.35f, 0.49f, 1f);
+        Color innerGroove = new Color(0.08f, 0.12f, 0.19f, 1f);
+        Color fill = customFill ?? new Color(0.11f, 0.15f, 0.23f, 0.98f);
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                int dxEdge = Mathf.Min(x, size - 1 - x);
+                int dyEdge = Mathf.Min(y, size - 1 - y);
+
+                // Cắt góc bậc thang pixel GBA (bỏ 3 pixel góc)
+                if ((dxEdge == 0 && dyEdge <= 1) || (dyEdge == 0 && dxEdge <= 1))
+                {
+                    tex.SetPixel(x, y, Color.clear);
+                    continue;
+                }
+
+                // Đường viền tối ngoài cùng kể cả phần bo góc
+                if (dxEdge == 0 || dyEdge == 0 || (dxEdge == 1 && dyEdge == 1) || (dxEdge == 2 && dyEdge == 1 && false))
+                {
+                    tex.SetPixel(x, y, outline);
+                    continue;
+                }
+
+                // Khung nổi 2 lớp pixel: sáng trên/trái, đậm dần dưới/phải
+                if (dxEdge == 1 || dyEdge == 1)
+                {
+                    bool topOrLeft = y >= size - 2 || x <= 1;
+                    tex.SetPixel(x, y, topOrLeft ? rimLight : rimMid);
+                    continue;
+                }
+
+                if (dxEdge == 2 || dyEdge == 2)
+                {
+                    tex.SetPixel(x, y, rimMid);
+                    continue;
+                }
+
+                // Rãnh tối sát phần nội dung bên trong
+                if (dxEdge == 3 || dyEdge == 3)
+                {
+                    tex.SetPixel(x, y, innerGroove);
+                    continue;
+                }
+
+                tex.SetPixel(x, y, fill);
+            }
+        }
+
+        tex.Apply();
+        Vector4 border = new Vector4(6f, 6f, 6f, 6f);
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 24f, 0, SpriteMeshType.FullRect, border);
+    }
+
+    /// <summary>
+    /// Tạo nút pixel phong cách Pokémon / Retro RPG: viền tối bao quanh, vát sáng cạnh trên và gờ nổi 3D đáy nút.
+    /// </summary>
+    public static Sprite CreatePokemonButtonSprite(PokemonButtonTone tone)
+    {
+        const int w = 24;
+        const int h = 16;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Point;
+        tex.wrapMode = TextureWrapMode.Clamp;
+
+        GetPokemonButtonPalette(tone, out Color outline, out Color topBevel, out Color face, out Color bottomLip);
+
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                bool isOuterCorner = (x == 0 || x == w - 1) && (y == 0 || y == h - 1);
+                if (isOuterCorner)
+                {
+                    tex.SetPixel(x, y, Color.clear);
+                    continue;
+                }
+
+                bool isOutline = x == 0 || x == w - 1 || y == 0 || y == h - 1
+                    || ((x == 1 || x == w - 2) && (y == 1 || y == h - 2));
+                if (isOutline)
+                {
+                    tex.SetPixel(x, y, outline);
+                    continue;
+                }
+
+                if (y == 1 || y == 2)
+                {
+                    tex.SetPixel(x, y, bottomLip);
+                    continue;
+                }
+
+                if (y == h - 2)
+                {
+                    tex.SetPixel(x, y, topBevel);
+                    continue;
+                }
+
+                if (x == 1 || x == w - 2)
+                {
+                    tex.SetPixel(x, y, Color.Lerp(face, topBevel, 0.35f));
+                    continue;
+                }
+
+                tex.SetPixel(x, y, face);
+            }
+        }
+
+        tex.Apply();
+        Vector4 border = new Vector4(4f, 5f, 4f, 4f);
+        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 24f, 0, SpriteMeshType.FullRect, border);
+    }
+
+    /// <summary>
+    /// Con trỏ tam giác pixel cổ điển (▶) đặc trưng của menu Pokémon.
+    /// </summary>
+    public static Sprite CreatePokemonCursorSprite()
+    {
+        const int size = 9;
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Point;
+        tex.wrapMode = TextureWrapMode.Clamp;
+
+        Color ink = new Color(0.06f, 0.08f, 0.14f, 1f);
+        Color fill = new Color(0.98f, 0.94f, 0.78f, 1f);
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                int dy = Mathf.Abs(y - 4);
+                int maxFillX = 6 - dy;
+                if (x >= 1 && x <= maxFillX)
+                {
+                    bool isBorder = x == 1 || x == maxFillX;
+                    tex.SetPixel(x, y, isBorder ? ink : fill);
+                }
+                else
+                {
+                    bool touchesBody = x >= 0 && x <= maxFillX + 1 && dy <= 4;
+                    if (touchesBody && ((x == 0 && dy <= 4) || (x == maxFillX + 1)))
+                    {
+                        tex.SetPixel(x, y, ink);
+                    }
+                    else
+                    {
+                        tex.SetPixel(x, y, Color.clear);
+                    }
+                }
+            }
+        }
+
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 9f);
+    }
+
+    private static void GetPokemonButtonPalette(
+        PokemonButtonTone tone,
+        out Color outline,
+        out Color topBevel,
+        out Color face,
+        out Color bottomLip)
+    {
+        switch (tone)
+        {
+            case PokemonButtonTone.Primary:
+                outline = new Color(0.05f, 0.10f, 0.08f, 1f);
+                topBevel = new Color(0.52f, 0.78f, 0.62f, 1f);
+                face = new Color(0.18f, 0.37f, 0.28f, 1f);
+                bottomLip = new Color(0.10f, 0.22f, 0.16f, 1f);
+                break;
+            case PokemonButtonTone.Highlight:
+                outline = new Color(0.12f, 0.09f, 0.04f, 1f);
+                topBevel = new Color(0.92f, 0.78f, 0.38f, 1f);
+                face = new Color(0.49f, 0.37f, 0.13f, 1f);
+                bottomLip = new Color(0.28f, 0.20f, 0.07f, 1f);
+                break;
+            case PokemonButtonTone.MutedDanger:
+                outline = new Color(0.12f, 0.06f, 0.08f, 1f);
+                topBevel = new Color(0.72f, 0.44f, 0.48f, 1f);
+                face = new Color(0.35f, 0.16f, 0.20f, 1f);
+                bottomLip = new Color(0.20f, 0.09f, 0.12f, 1f);
+                break;
+            case PokemonButtonTone.Disabled:
+                outline = new Color(0.07f, 0.09f, 0.13f, 1f);
+                topBevel = new Color(0.30f, 0.36f, 0.45f, 1f);
+                face = new Color(0.14f, 0.18f, 0.25f, 0.96f);
+                bottomLip = new Color(0.09f, 0.12f, 0.17f, 0.96f);
+                break;
+            default:
+                outline = new Color(0.06f, 0.09f, 0.14f, 1f);
+                topBevel = new Color(0.54f, 0.67f, 0.80f, 1f);
+                face = new Color(0.16f, 0.24f, 0.36f, 1f);
+                bottomLip = new Color(0.10f, 0.15f, 0.23f, 1f);
+                break;
+        }
+    }
+
     public static Sprite[] CreatePixelEarthFrames(int frameCount = 16, int size = 40)
     {
         Sprite[] frames = new Sprite[frameCount];

@@ -3,28 +3,19 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Hộp thoại Hướng Dẫn Chơi hiển thị khi vào Main Menu (và có nút xem lại ở góc phải trên),
-/// giải thích trực quan nút điều khiển (WASD, Space Dash, ESC/P) cùng mục tiêu sinh tồn trong Save Earth.
+/// Hộp thoại Hướng Dẫn Chơi hiển thị khi vào Main Menu (và nút xem lại ở góc phải trên),
+/// thiết kế theo phong cách khung cửa sổ pixel Pokémon GBA/DS tiết chế màu và cỡ chữ lớn dễ đọc.
 /// </summary>
 public class MainMenuTutorialController : MonoBehaviour
 {
-    private static readonly Color BackdropColor = new Color(0.02f, 0.04f, 0.10f, 0.86f);
-    private static readonly Color CardBorderColor = new Color(0.42f, 0.86f, 1f, 0.94f);
-    private static readonly Color CardFillColor = new Color(0.05f, 0.09f, 0.21f, 0.98f);
-    private static readonly Color SubBorderColor = new Color(0.28f, 0.56f, 0.86f, 0.65f);
-    private static readonly Color SubFillColor = new Color(0.03f, 0.06f, 0.14f, 0.94f);
-    private static readonly Color ItemFillColor = new Color(0.06f, 0.10f, 0.22f, 0.92f);
+    private static readonly Color BackdropColor = new Color(0.02f, 0.04f, 0.09f, 0.84f);
 
     private GameObject modalRootObj;
-    private Image earthIconImage;
     private Sprite[] earthFrames;
     private TMP_FontAsset pixelFont;
     private TMP_FontAsset unicodeFont;
     private Sprite squareSprite;
-    private Sprite diskSprite;
 
-    private float earthAnimTimer;
-    private int earthFrameIndex;
     private bool isInitialized;
 
     public bool IsOpen => modalRootObj != null && modalRootObj.activeSelf;
@@ -44,7 +35,6 @@ public class MainMenuTutorialController : MonoBehaviour
         pixelFont = pxFont;
         unicodeFont = uniFont != null ? uniFont : pxFont;
         squareSprite = square;
-        diskSprite = disk;
         earthFrames = earthSprites;
 
         BuildCornerGuideButton(canvasRoot);
@@ -82,18 +72,6 @@ public class MainMenuTutorialController : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             Hide();
-            return;
-        }
-
-        if (earthIconImage != null && earthFrames != null && earthFrames.Length > 0)
-        {
-            earthAnimTimer += Time.unscaledDeltaTime;
-            if (earthAnimTimer >= 0.14f)
-            {
-                earthAnimTimer -= 0.14f;
-                earthFrameIndex = (earthFrameIndex + 1) % earthFrames.Length;
-                earthIconImage.sprite = earthFrames[earthFrameIndex];
-            }
         }
     }
 
@@ -102,44 +80,25 @@ public class MainMenuTutorialController : MonoBehaviour
         GameObject btnObj = new GameObject("HowToPlayCornerButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
         btnObj.transform.SetParent(canvasRoot, false);
 
+        Button btn = btnObj.GetComponent<Button>();
+        btn.onClick.AddListener(Show);
+        PixelModalUIHelper.ConfigurePokemonButton(
+            btn,
+            "?  HƯỚNG DẪN",
+            ProceduralArtHelper.PokemonButtonTone.Standard,
+            PixelModalUIHelper.PaletteCreamWhite,
+            Vector2.zero,
+            new Vector2(232f, 52f),
+            21f,
+            unicodeFont,
+            persistentCursor: false,
+            enableCursor: false);
+
         RectTransform rt = btnObj.GetComponent<RectTransform>();
         rt.anchorMin = new Vector2(1f, 1f);
         rt.anchorMax = new Vector2(1f, 1f);
         rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.anchoredPosition = new Vector2(-128f, -44f);
-        rt.sizeDelta = new Vector2(210f, 48f);
-
-        Image bg = btnObj.GetComponent<Image>();
-        bg.sprite = ProceduralArtHelper.CreatePixelCardSprite(
-            36,
-            18,
-            2,
-            new Color(0.42f, 0.88f, 1f, 0.92f),
-            new Color(0.07f, 0.19f, 0.36f, 0.95f),
-            bevelTop: true);
-        bg.type = Image.Type.Sliced;
-        bg.pixelsPerUnitMultiplier = 1.5f;
-
-        Button btn = btnObj.GetComponent<Button>();
-        ColorBlock cb = btn.colors;
-        cb.normalColor = new Color(0.92f, 0.96f, 1f, 1f);
-        cb.highlightedColor = Color.white;
-        cb.pressedColor = new Color(0.75f, 0.82f, 0.92f, 1f);
-        cb.fadeDuration = 0.08f;
-        btn.colors = cb;
-        btn.onClick.AddListener(Show);
-        btnObj.AddComponent<PixelModalUIHelper.ButtonHoverScale>();
-
-        TMP_Text label = PixelModalUIHelper.CreateText(
-            "Label",
-            rt,
-            "?  HƯỚNG DẪN",
-            19f,
-            new Color(0.90f, 0.97f, 1f, 1f),
-            Vector2.zero,
-            new Vector2(190f, 38f),
-            unicodeFont);
-        label.fontStyle = FontStyles.Bold;
+        rt.anchoredPosition = new Vector2(-136f, -46f);
     }
 
     private void BuildTutorialModal(RectTransform canvasRoot)
@@ -151,20 +110,13 @@ public class MainMenuTutorialController : MonoBehaviour
         Image backdrop = modalRootObj.GetComponent<Image>();
         PixelModalUIHelper.ConfigureFullScreenBackdrop(rootRt, backdrop, squareSprite, BackdropColor);
 
-        PixelModalUIHelper.ModalFrameRefs frame = PixelModalUIHelper.CreateFramedModalCard(
+        PixelModalUIHelper.ModalFrameRefs frame = PixelModalUIHelper.CreatePokemonModalCard(
             modalRootObj.transform,
             "HowToPlayModalCard",
-            new Vector2(1080f, 670f),
-            CardBorderColor,
-            CardFillColor,
-            new Color(0.40f, 0.92f, 1f, 0.90f),
-            new Color(1f, 0.84f, 0.34f, 0.92f),
-            new Color(0.22f, 0.72f, 1f, 0.18f),
-            squareSprite,
-            diskSprite);
+            new Vector2(1140f, 700f));
 
         PixelModalUIHelper.ModalPopInAnimator popIn = modalRootObj.AddComponent<PixelModalUIHelper.ModalPopInAnimator>();
-        popIn.Configure(frame.CardRect, frame.CanvasGroup, backdrop, BackdropColor, frame.AuraImage);
+        popIn.Configure(frame.CardRect, frame.CanvasGroup, backdrop, BackdropColor);
 
         BuildHeader(frame.CardRect);
         BuildControlsColumn(frame.CardRect);
@@ -174,146 +126,118 @@ public class MainMenuTutorialController : MonoBehaviour
 
     private void BuildHeader(RectTransform cardRt)
     {
-        Image badge = PixelModalUIHelper.CreateImage(
-            "TutorialBadge",
-            cardRt,
-            ProceduralArtHelper.CreatePixelCardSprite(36, 16, 2, new Color(0.38f, 0.80f, 1f, 0.76f), new Color(0.06f, 0.13f, 0.28f, 0.96f)),
-            Color.white,
-            new Vector2(0f, 286f),
-            new Vector2(440f, 36f));
-        badge.type = Image.Type.Sliced;
-        badge.pixelsPerUnitMultiplier = 1.5f;
-        badge.raycastTarget = false;
-
-        if (earthFrames != null && earthFrames.Length > 0)
-        {
-            earthIconImage = PixelModalUIHelper.CreateImage("EarthBadgeIcon", badge.rectTransform, earthFrames[0], Color.white, new Vector2(-176f, 0f), new Vector2(24f, 24f));
-            earthIconImage.preserveAspect = true;
-            earthIconImage.raycastTarget = false;
-        }
-
-        TMP_Text badgeText = PixelModalUIHelper.CreateText(
-            "BadgeLabel",
-            badge.rectTransform,
-            "SAVE EARTH  •  CẨM NANG TÂN THỦ",
-            17f,
-            new Color(0.68f, 0.94f, 1f, 0.98f),
-            new Vector2(14f, 0f),
-            new Vector2(360f, 28f),
-            unicodeFont);
-        badgeText.fontStyle = FontStyles.Bold;
-
         TMP_Text title = PixelModalUIHelper.CreateText(
             "TutorialTitle",
             cardRt,
             "HƯỚNG DẪN CHƠI",
-            44f,
-            Color.white,
-            new Vector2(0f, 232f),
-            new Vector2(820f, 58f),
+            52f,
+            PixelModalUIHelper.PaletteCreamWhite,
+            new Vector2(0f, 282f),
+            new Vector2(860f, 68f),
             unicodeFont);
         title.fontStyle = FontStyles.Bold;
-        title.enableVertexGradient = true;
-        title.colorGradient = new VertexGradient(
-            Color.white,
-            Color.white,
-            new Color(0.48f, 0.92f, 1f, 1f),
-            new Color(1f, 0.86f, 0.36f, 1f));
+        PixelModalUIHelper.ApplyPixelShadow(title, new Vector2(3f, -3f));
 
         TMP_Text subIntro = PixelModalUIHelper.CreateText(
             "TutorialIntro",
             cardRt,
-            "Nhập vai Chiến Binh bảo vệ Trái Đất: né đòn khéo léo, thu thập EXP nâng cấp vũ khí và hạ gục 3 Boss!",
-            20f,
-            new Color(0.84f, 0.93f, 1f, 0.96f),
-            new Vector2(0f, 182f),
-            new Vector2(960f, 32f),
+            "Điều khiển Chiến Binh né đòn, thu thập EXP nâng cấp vũ khí và hạ gục 3 Boss để bảo vệ Trái Đất!",
+            22f,
+            PixelModalUIHelper.PaletteSoftSteel,
+            new Vector2(0f, 224f),
+            new Vector2(1020f, 38f),
             unicodeFont);
-        subIntro.fontStyle = FontStyles.Normal;
+        PixelModalUIHelper.ApplyPixelShadow(subIntro);
     }
 
     private void BuildControlsColumn(RectTransform cardRt)
     {
-        Image box = CreateSectionBox(cardRt, "ControlsSection", new Vector2(-248f, -10f), new Vector2(476f, 322f), "ĐIỀU KHIỂN CƠ BẢN", new Color(0.45f, 0.90f, 1f, 1f));
+        Image box = CreateSectionBox(cardRt, "ControlsSection", new Vector2(-268f, -12f), new Vector2(516f, 360f), "ĐIỀU KHIỂN");
 
-        // 1. Cụm phím WASD trực quan
-        RectTransform wasdRow = CreateRowCard(box.rectTransform, "WasdRow", new Vector2(0f, 64f), new Vector2(440f, 108f), new Color(0.36f, 0.86f, 1f, 0.55f));
-        BuildWasdCluster(wasdRow, new Vector2(-148f, 4f));
-        TMP_Text wasdTitle = CreateLeftText(wasdRow, "WasdTitle", "Phím W A S D  (hoặc Mũi tên)", 19f, new Color(0.48f, 0.92f, 1f, 1f), new Vector2(58f, 30f), new Vector2(280f, 26f));
+        // 1. Cụm phím WASD
+        BuildWasdCluster(box.rectTransform, new Vector2(-170f, 78f));
+        TMP_Text wasdTitle = CreateLeftText(box.rectTransform, "WasdTitle", "Phím W A S D  /  Mũi tên", 21f, PixelModalUIHelper.PaletteCreamWhite, new Vector2(68f, 98f), new Vector2(336f, 30f));
         wasdTitle.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(wasdTitle);
         CreateLeftText(
-            wasdRow,
+            box.rectTransform,
             "WasdDesc",
-            "Di chuyển nhân vật né quái, chọn góc để vũ khí tấn công trúng và tránh chiêu của Boss.\n(Điện thoại: dùng Joystick bên trái)",
-            15.5f,
-            new Color(0.88f, 0.94f, 1f, 0.95f),
-            new Vector2(58f, -14f),
-            new Vector2(280f, 62f));
+            "Di chuyển né quái & chọn góc bắn.\n(Điện thoại: dùng Joystick bên trái)",
+            18f,
+            PixelModalUIHelper.PaletteSoftSteel,
+            new Vector2(68f, 52f),
+            new Vector2(336f, 52f));
+
+        CreateRowDivider(box.rectTransform, 6f, 472f);
 
         // 2. Phím SPACE (Dash)
-        RectTransform spaceRow = CreateRowCard(box.rectTransform, "DashRow", new Vector2(0f, -34f), new Vector2(440f, 74f), new Color(0.36f, 0.98f, 0.68f, 0.55f));
-        CreateKeycap(spaceRow, "SPACE", new Vector2(-148f, 0f), new Vector2(114f, 40f), 17f, new Color(0.09f, 0.36f, 0.24f, 1f), new Color(0.38f, 1f, 0.72f, 1f));
-        TMP_Text dashTitle = CreateLeftText(spaceRow, "DashTitle", "Lướt nhanh (Dash)", 18.5f, new Color(0.46f, 1f, 0.74f, 1f), new Vector2(58f, 18f), new Vector2(280f, 24f));
+        CreateKeycap(box.rectTransform, "SPACE", new Vector2(-170f, -44f), new Vector2(118f, 44f), 19f, ProceduralArtHelper.PokemonButtonTone.Standard);
+        TMP_Text dashTitle = CreateLeftText(box.rectTransform, "DashTitle", "Lướt nhanh (Dash)", 21f, PixelModalUIHelper.PaletteCreamWhite, new Vector2(68f, -26f), new Vector2(336f, 28f));
         dashTitle.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(dashTitle);
         CreateLeftText(
-            spaceRow,
+            box.rectTransform,
             "DashDesc",
-            "Lướt xuyên qua vòng vây và miễn nhiễm sát thương trong chớp mắt (hồi chiêu 4 giây).",
-            15f,
-            new Color(0.88f, 0.96f, 0.92f, 0.95f),
-            new Vector2(58f, -12f),
-            new Vector2(280f, 38f));
+            "Lướt qua vòng vây và miễn nhiễm sát thương chớp mắt (hồi chiêu 4 giây).",
+            18f,
+            PixelModalUIHelper.PaletteSoftSteel,
+            new Vector2(68f, -64f),
+            new Vector2(336f, 48f));
+
+        CreateRowDivider(box.rectTransform, -100f, 472f);
 
         // 3. Phím ESC / P (Pause)
-        RectTransform pauseRow = CreateRowCard(box.rectTransform, "PauseRow", new Vector2(0f, -114f), new Vector2(440f, 66f), new Color(0.72f, 0.56f, 1f, 0.52f));
-        CreateKeycap(pauseRow, "ESC / P", new Vector2(-148f, 0f), new Vector2(114f, 38f), 15f, new Color(0.18f, 0.12f, 0.34f, 1f), new Color(0.76f, 0.58f, 1f, 1f));
-        TMP_Text pauseTitle = CreateLeftText(pauseRow, "PauseTitle", "Tạm dừng trận đấu", 18.5f, new Color(0.84f, 0.72f, 1f, 1f), new Vector2(58f, 15f), new Vector2(280f, 24f));
+        CreateKeycap(box.rectTransform, "ESC / P", new Vector2(-170f, -138f), new Vector2(118f, 42f), 17f, ProceduralArtHelper.PokemonButtonTone.Standard);
+        TMP_Text pauseTitle = CreateLeftText(box.rectTransform, "PauseTitle", "Tạm dừng trận đấu", 21f, PixelModalUIHelper.PaletteCreamWhite, new Vector2(68f, -122f), new Vector2(336f, 28f));
         pauseTitle.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(pauseTitle);
         CreateLeftText(
-            pauseRow,
+            box.rectTransform,
             "PauseDesc",
-            "Mở bảng Pause để chỉnh âm lượng, chơi lại hoặc thoát ra Main Menu (tự động lưu).",
-            15f,
-            new Color(0.90f, 0.90f, 1f, 0.94f),
-            new Vector2(58f, -12f),
-            new Vector2(280f, 34f));
+            "Chỉnh âm lượng, chơi lại hoặc thoát về Menu chính (tự động lưu).",
+            18f,
+            PixelModalUIHelper.PaletteSoftSteel,
+            new Vector2(68f, -156f),
+            new Vector2(336f, 42f));
     }
 
     private void BuildObjectivesColumn(RectTransform cardRt)
     {
-        Image box = CreateSectionBox(cardRt, "ObjectivesSection", new Vector2(248f, -10f), new Vector2(476f, 322f), "NHIỆM VỤ & MẸO SINH TỒN", new Color(1f, 0.84f, 0.36f, 1f));
+        Image box = CreateSectionBox(cardRt, "ObjectivesSection", new Vector2(268f, -12f), new Vector2(516f, 360f), "NHIỆM VỤ & MẸO");
 
         BuildObjectiveRow(
             box.rectTransform,
             "1",
             "Vũ khí tự động tấn công",
-            "Vũ khí tự bắn theo chu kỳ — bạn không cần bấm phím đánh, hãy tập trung di chuyển thông minh.",
-            new Vector2(0f, 78f),
-            new Color(0.45f, 0.90f, 1f, 1f));
+            "Tự bắn theo chu kỳ, chỉ cần di chuyển thông minh.",
+            94f);
+
+        CreateRowDivider(box.rectTransform, 44f, 472f);
 
         BuildObjectiveRow(
             box.rectTransform,
             "2",
             "Diệt quái để tăng cấp (EXP)",
-            "Tiêu diệt quái thường để nhận kinh nghiệm mở khóa & nâng cấp vũ khí. Hạ Boss không cộng EXP.",
-            new Vector2(0f, 12f),
-            new Color(0.46f, 1f, 0.72f, 1f));
+            "Tiêu diệt quái thường để nhận ngọc EXP mở & nâng cấp vũ khí.",
+            8f);
+
+        CreateRowDivider(box.rectTransform, -42f, 472f);
 
         BuildObjectiveRow(
             box.rectTransform,
             "3",
-            "Hạ 3 Boss để qua màn & chiến thắng",
-            "Cuối mỗi màn sẽ xuất hiện Boss trấn thủ. Hạ Boss để lên màn mới; thắng Màn 3 để giải cứu Trái Đất!",
-            new Vector2(0f, -54f),
-            new Color(1f, 0.84f, 0.36f, 1f));
+            "Hạ 3 Boss để chiến thắng",
+            "Cuối mỗi màn có Boss. Thắng Màn 3 để cứu Trái Đất!",
+            -78f);
+
+        CreateRowDivider(box.rectTransform, -128f, 472f);
 
         BuildObjectiveRow(
             box.rectTransform,
             "4",
             "Cảnh giác vùng chiêu của Boss",
-            "Tránh vòng báo nguy hiểm màu đỏ/tím (gây làm chậm, đảo phím WASD hoặc thiêu đốt) bằng SPACE!",
-            new Vector2(0f, -120f),
-            new Color(1f, 0.48f, 0.54f, 1f));
+            "Dùng SPACE lướt khỏi vòng đỏ/tím (làm chậm, đảo phím).",
+            -152f);
     }
 
     private void BuildFooterActions(RectTransform cardRt)
@@ -323,107 +247,98 @@ public class MainMenuTutorialController : MonoBehaviour
 
         Button closeBtn = closeObj.GetComponent<Button>();
         closeBtn.onClick.AddListener(Hide);
-        PixelModalUIHelper.ConfigureActionButton(
+        PixelModalUIHelper.ConfigurePokemonButton(
             closeBtn,
             "ĐÃ HIỂU  -  ĐÓNG",
-            new Color(0.10f, 0.44f, 0.30f, 1f),
-            new Color(0.36f, 1f, 0.72f, 1f),
-            new Color(0.95f, 1f, 0.98f, 1f),
-            new Vector2(0f, -220f),
-            new Vector2(360f, 66f),
-            24f,
+            ProceduralArtHelper.PokemonButtonTone.Primary,
+            PixelModalUIHelper.PaletteCreamWhite,
+            new Vector2(0f, -244f),
+            new Vector2(372f, 72f),
+            28f,
             unicodeFont);
-
-        TMP_Text btnLabel = closeObj.GetComponentInChildren<TMP_Text>(true);
-        if (btnLabel != null)
-        {
-            btnLabel.characterSpacing = 1f;
-        }
 
         TMP_Text hint = PixelModalUIHelper.CreateText(
             "TutorialFooterHint",
             cardRt,
-            "Nhấn ESC để đóng nhanh  •  Bấm nút \"? HƯỚNG DẪN\" ở góc trên bên phải để xem lại bất cứ lúc nào",
-            16.5f,
-            new Color(0.65f, 0.78f, 0.92f, 0.90f),
-            new Vector2(0f, -278f),
-            new Vector2(940f, 28f),
+            "Nhấn ESC để đóng nhanh   •   Bấm \"? HƯỚNG DẪN\" ở góc trên bên phải để xem lại",
+            19f,
+            PixelModalUIHelper.PaletteSoftSteel,
+            new Vector2(0f, -308f),
+            new Vector2(1000f, 32f),
             unicodeFont);
-        hint.fontStyle = FontStyles.Normal;
+        PixelModalUIHelper.ApplyPixelShadow(hint);
     }
 
     private void BuildWasdCluster(RectTransform parent, Vector2 centerOffset)
     {
-        Color keyFill = new Color(0.08f, 0.22f, 0.40f, 1f);
-        Color keyBorder = new Color(0.45f, 0.88f, 1f, 1f);
-        CreateKeycap(parent, "W", centerOffset + new Vector2(0f, 18f), new Vector2(34f, 32f), 16f, keyFill, keyBorder);
-        CreateKeycap(parent, "A", centerOffset + new Vector2(-38f, -18f), new Vector2(34f, 32f), 16f, keyFill, keyBorder);
-        CreateKeycap(parent, "S", centerOffset + new Vector2(0f, -18f), new Vector2(34f, 32f), 16f, keyFill, keyBorder);
-        CreateKeycap(parent, "D", centerOffset + new Vector2(38f, -18f), new Vector2(34f, 32f), 16f, keyFill, keyBorder);
+        CreateKeycap(parent, "W", centerOffset + new Vector2(0f, 20f), new Vector2(36f, 34f), 18f, ProceduralArtHelper.PokemonButtonTone.Standard);
+        CreateKeycap(parent, "A", centerOffset + new Vector2(-40f, -18f), new Vector2(36f, 34f), 18f, ProceduralArtHelper.PokemonButtonTone.Standard);
+        CreateKeycap(parent, "S", centerOffset + new Vector2(0f, -18f), new Vector2(36f, 34f), 18f, ProceduralArtHelper.PokemonButtonTone.Standard);
+        CreateKeycap(parent, "D", centerOffset + new Vector2(40f, -18f), new Vector2(36f, 34f), 18f, ProceduralArtHelper.PokemonButtonTone.Standard);
     }
 
-    private void BuildObjectiveRow(RectTransform parent, string stepNum, string heading, string body, Vector2 pos, Color accentColor)
+    private void BuildObjectiveRow(RectTransform parent, string stepNum, string heading, string body, float posY)
     {
-        RectTransform row = CreateRowCard(parent, "Objective_" + stepNum, pos, new Vector2(440f, 60f), new Color(accentColor.r, accentColor.g, accentColor.b, 0.48f));
-        Color numFill = Color.Lerp(SubFillColor, accentColor, 0.22f);
-        numFill.a = 1f;
-        CreateKeycap(row, stepNum, new Vector2(-188f, 0f), new Vector2(38f, 38f), 18f, numFill, accentColor);
+        CreateKeycap(parent, stepNum, new Vector2(-206f, posY), new Vector2(42f, 42f), 20f, ProceduralArtHelper.PokemonButtonTone.Highlight);
 
-        TMP_Text hText = CreateLeftText(row, "Heading", heading, 17f, accentColor, new Vector2(24f, 16f), new Vector2(364f, 22f));
+        TMP_Text hText = CreateLeftText(parent, "Heading_" + stepNum, heading, 20f, PixelModalUIHelper.PaletteCreamWhite, new Vector2(32f, posY + 14f), new Vector2(404f, 26f));
         hText.fontStyle = FontStyles.Bold;
-        CreateLeftText(row, "Body", body, 14.5f, new Color(0.88f, 0.94f, 1f, 0.95f), new Vector2(24f, -11f), new Vector2(364f, 34f));
+        PixelModalUIHelper.ApplyPixelShadow(hText);
+
+        CreateLeftText(parent, "Body_" + stepNum, body, 17.5f, PixelModalUIHelper.PaletteSoftSteel, new Vector2(32f, posY - 14f), new Vector2(404f, 30f));
     }
 
-    private Image CreateSectionBox(RectTransform parent, string objName, Vector2 pos, Vector2 size, string headerStr, Color headerColor)
+    private Image CreateSectionBox(RectTransform parent, string objName, Vector2 pos, Vector2 size, string headerStr)
     {
         Image box = PixelModalUIHelper.CreateImage(
             objName,
             parent,
-            ProceduralArtHelper.CreatePixelCardSprite(36, 24, 2, SubBorderColor, SubFillColor),
+            PixelModalUIHelper.GetSubWindowSprite(),
             Color.white,
             pos,
             size);
         box.type = Image.Type.Sliced;
-        box.pixelsPerUnitMultiplier = 1.5f;
+        box.pixelsPerUnitMultiplier = 1.6f;
         box.raycastTarget = false;
 
-        TMP_Text header = PixelModalUIHelper.CreateText("SectionHeader", box.rectTransform, headerStr, 20f, headerColor, new Vector2(0f, size.y * 0.5f - 24f), new Vector2(size.x - 32f, 30f), unicodeFont);
+        TMP_Text header = PixelModalUIHelper.CreateText("SectionHeader", box.rectTransform, headerStr, 25f, PixelModalUIHelper.PaletteGoldAccent, new Vector2(0f, size.y * 0.5f - 28f), new Vector2(size.x - 40f, 36f), unicodeFont);
         header.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(header);
+
+        CreateRowDivider(box.rectTransform, size.y * 0.5f - 50f, size.x - 44f, 0.55f);
         return box;
     }
 
-    private static RectTransform CreateRowCard(RectTransform parent, string objName, Vector2 pos, Vector2 size, Color borderColor)
+    private void CreateRowDivider(RectTransform parent, float posY, float width, float alpha = 0.28f)
     {
-        Image rowImg = PixelModalUIHelper.CreateImage(
-            objName,
+        Image line = PixelModalUIHelper.CreateImage(
+            "Divider",
             parent,
-            ProceduralArtHelper.CreatePixelCardSprite(32, 16, 2, borderColor, ItemFillColor),
-            Color.white,
-            pos,
-            size);
-        rowImg.type = Image.Type.Sliced;
-        rowImg.pixelsPerUnitMultiplier = 1.5f;
-        rowImg.raycastTarget = false;
-        return rowImg.rectTransform;
+            squareSprite,
+            new Color(0.56f, 0.68f, 0.80f, alpha),
+            new Vector2(0f, posY),
+            new Vector2(width, 2f));
+        line.raycastTarget = false;
     }
 
-    private void CreateKeycap(RectTransform parent, string keyText, Vector2 pos, Vector2 size, float fontSize, Color fillColor, Color borderColor)
+    private void CreateKeycap(RectTransform parent, string keyText, Vector2 pos, Vector2 size, float fontSize, ProceduralArtHelper.PokemonButtonTone tone)
     {
         Image keyImg = PixelModalUIHelper.CreateImage(
             "Keycap_" + keyText,
             parent,
-            ProceduralArtHelper.CreatePixelCardSprite(28, 16, 2, borderColor, fillColor, bevelTop: true),
+            PixelModalUIHelper.GetButtonSprite(tone),
             Color.white,
             pos,
             size);
         keyImg.type = Image.Type.Sliced;
-        keyImg.pixelsPerUnitMultiplier = 1.6f;
+        keyImg.pixelsPerUnitMultiplier = 1.5f;
         keyImg.raycastTarget = false;
 
         TMP_FontAsset font = pixelFont != null ? pixelFont : unicodeFont;
-        TMP_Text keyLabel = PixelModalUIHelper.CreateText("KeyText", keyImg.rectTransform, keyText, fontSize, Color.white, Vector2.zero, size - new Vector2(6f, 4f), font, font != null ? font.material : null);
+        TMP_Text keyLabel = PixelModalUIHelper.CreateText("KeyText", keyImg.rectTransform, keyText, fontSize, PixelModalUIHelper.PaletteCreamWhite, new Vector2(0f, 1f), size - new Vector2(6f, 4f), font, font != null ? font.material : null);
         keyLabel.fontStyle = FontStyles.Bold;
         keyLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        PixelModalUIHelper.ApplyPixelShadow(keyLabel);
     }
 
     private TMP_Text CreateLeftText(RectTransform parent, string objName, string content, float fontSize, Color color, Vector2 pos, Vector2 size)
@@ -432,7 +347,7 @@ public class MainMenuTutorialController : MonoBehaviour
         t.alignment = TextAlignmentOptions.MidlineLeft;
         t.textWrappingMode = TextWrappingModes.Normal;
         t.enableAutoSizing = true;
-        t.fontSizeMin = 11.5f;
+        t.fontSizeMin = 14f;
         t.fontSizeMax = fontSize;
         return t;
     }

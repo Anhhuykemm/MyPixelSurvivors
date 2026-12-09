@@ -417,35 +417,46 @@ public class DefeatCutsceneTransition : MonoBehaviour
         flashOverlay = CreateOverlayImage("CrimsonFlash", root, squareSprite, new Color(0.95f, 0.12f, 0.18f, 0f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         flashOverlay.raycastTarget = false;
 
-        Image topBarImg = CreateOverlayImage("TopCinemaBar", root, squareSprite, new Color(0.02f, 0.02f, 0.05f, 0.96f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 96f), new Vector2(0f, 96f));
+        Image topBarImg = CreateOverlayImage("TopCinemaBar", root, squareSprite, new Color(0.02f, 0.03f, 0.06f, 0.96f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 96f), new Vector2(0f, 96f));
         topBar = topBarImg.rectTransform;
         topBar.pivot = new Vector2(0.5f, 1f);
-        CreateOverlayImage("TopCrimsonTrim", topBar, squareSprite, new Color(0.92f, 0.24f, 0.32f, 0.85f), new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 3f)).raycastTarget = false;
+        CreateOverlayImage("TopPixelTrim", topBar, squareSprite, PixelModalUIHelper.PaletteSubRimLight, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 3f)).raycastTarget = false;
 
-        phaseTagText = PixelModalUIHelper.CreateText("DefeatPhaseTag", topBar, "CHỈ HUY TRÁI ĐẤT ĐÃ GỤC NGÃ", 24f, new Color(1f, 0.56f, 0.60f, 0.98f), Vector2.zero, new Vector2(960f, 44f), unicodeFont);
+        phaseTagText = PixelModalUIHelper.CreateText("DefeatPhaseTag", topBar, "CHỈ HUY TRÁI ĐẤT ĐÃ GỤC NGÃ", 26f, PixelModalUIHelper.PaletteGoldAccent, Vector2.zero, new Vector2(960f, 44f), unicodeFont);
         phaseTagText.fontStyle = FontStyles.Bold;
-        phaseTagText.characterSpacing = 3f;
+        phaseTagText.characterSpacing = 2.5f;
+        PixelModalUIHelper.ApplyPixelShadow(phaseTagText);
 
-        Image bottomBarImg = CreateOverlayImage("BottomCinemaBar", root, squareSprite, new Color(0.02f, 0.02f, 0.05f, 0.96f), new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, -114f), new Vector2(0f, 114f));
+        Image bottomBarImg = CreateOverlayImage("BottomCinemaBar", root, squareSprite, new Color(0.02f, 0.03f, 0.06f, 0.96f), new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, -114f), new Vector2(0f, 114f));
         bottomBar = bottomBarImg.rectTransform;
         bottomBar.pivot = new Vector2(0.5f, 0f);
-        CreateOverlayImage("BottomCrimsonTrim", bottomBar, squareSprite, new Color(0.92f, 0.24f, 0.32f, 0.85f), new Vector2(0f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(0f, 3f)).raycastTarget = false;
+        CreateOverlayImage("BottomPixelTrim", bottomBar, squareSprite, PixelModalUIHelper.PaletteSubRimLight, new Vector2(0f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(0f, 3f)).raycastTarget = false;
 
-        subtitleText = PixelModalUIHelper.CreateText("DefeatSubtitleText", bottomBar, "DÙ ĐÃ CHIẾN ĐẤU ĐẾN GIÂY PHÚT CUỐI CÙNG...", 30f, Color.white, new Vector2(0f, 4f), new Vector2(1380f, 64f), unicodeFont);
+        subtitleText = PixelModalUIHelper.CreateText("DefeatSubtitleText", bottomBar, "DÙ ĐÃ CHIẾN ĐẤU ĐẾN GIÂY PHÚT CUỐI CÙNG...", 34f, PixelModalUIHelper.PaletteCreamWhite, new Vector2(0f, 4f), new Vector2(1320f, 64f), unicodeFont);
         subtitleText.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(subtitleText);
 
-        GameObject skipObj = new GameObject("SkipCutsceneHint", typeof(RectTransform), typeof(CanvasGroup));
+        GameObject skipObj = new GameObject("SkipCutsceneHint", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
         skipObj.transform.SetParent(bottomBar, false);
         RectTransform skipRt = skipObj.GetComponent<RectTransform>();
         skipRt.anchorMin = new Vector2(1f, 0.5f);
         skipRt.anchorMax = new Vector2(1f, 0.5f);
-        skipRt.anchoredPosition = new Vector2(-150f, 0f);
-        skipRt.sizeDelta = new Vector2(240f, 42f);
+        skipRt.anchoredPosition = new Vector2(-134f, 0f);
+        skipRt.sizeDelta = new Vector2(210f, 48f);
+
+        Image skipPillBg = skipObj.GetComponent<Image>();
+        skipPillBg.sprite = PixelModalUIHelper.GetSubWindowSprite();
+        skipPillBg.type = Image.Type.Sliced;
+        skipPillBg.pixelsPerUnitMultiplier = 2.1f;
+        skipPillBg.color = Color.white;
+        skipPillBg.raycastTarget = false;
+
         skipHintGroup = skipObj.GetComponent<CanvasGroup>();
         skipHintGroup.alpha = 0f;
 
-        TMP_Text skipLabel = PixelModalUIHelper.CreateText("SkipText", skipRt, "BỎ QUA >>", 20f, new Color(0.76f, 0.82f, 0.94f, 0.90f), Vector2.zero, new Vector2(220f, 36f), unicodeFont);
+        TMP_Text skipLabel = PixelModalUIHelper.CreateText("SkipText", skipRt, "BỎ QUA >>", 21f, PixelModalUIHelper.PaletteCreamWhite, Vector2.zero, new Vector2(180f, 34f), unicodeFont);
         skipLabel.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(skipLabel);
     }
 
     private static Image CreateOverlayImage(string name, Transform parent, Sprite sprite, Color color, Vector2 anchorMin, Vector2 anchorMax, Vector2 pos, Vector2 size)

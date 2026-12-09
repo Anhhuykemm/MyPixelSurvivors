@@ -3,27 +3,21 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Nâng cấp giao diện Pause Panel thành bảng modal pixel-art đồng bộ với Save Earth:
-/// nền tối mờ toàn màn hình, thẻ viền pixel phát sáng, tóm tắt màn chơi trực tiếp,
-/// cụm chỉnh âm lượng hiển thị % theo thời gian thực và bộ nút Resume / Restart / Main Menu.
+/// Nâng cấp giao diện Pause Panel theo phong cách cửa sổ pixel Pokémon GBA/DS:
+/// màu sắc tiết chế (xanh thép - kem - rêu), phông chữ lớn dễ đọc,
+/// thanh âm lượng chỉnh bằng kéo/bấm và các nút pixel có con trỏ ▶.
 /// </summary>
 public class PauseMenuVisualsController : MonoBehaviour
 {
-    private const float OpenAnimDuration = 0.16f;
+    private const float OpenAnimDuration = 0.14f;
 
-    private static readonly Color BackdropBaseColor = new Color(0.02f, 0.04f, 0.10f, 0.80f);
-    private static readonly Color CardBorderColor = new Color(0.42f, 0.86f, 1f, 0.94f);
-    private static readonly Color CardFillColor = new Color(0.05f, 0.09f, 0.21f, 0.97f);
-    private static readonly Color SubCardBorderColor = new Color(0.28f, 0.56f, 0.86f, 0.60f);
-    private static readonly Color SubCardFillColor = new Color(0.03f, 0.06f, 0.14f, 0.94f);
+    private static readonly Color BackdropBaseColor = new Color(0.02f, 0.04f, 0.09f, 0.82f);
+    private static readonly Color BarFillSage = new Color(0.38f, 0.72f, 0.52f, 1f);
 
     private bool isInitialized;
     private Image backdropImage;
     private RectTransform modalCardRect;
     private CanvasGroup modalCanvasGroup;
-    private Image cardAuraImage;
-    private Image earthIconImage;
-    private Sprite[] earthFrames;
 
     private TMP_Text statsSummaryText;
     private TMP_Text footerHintText;
@@ -39,8 +33,6 @@ public class PauseMenuVisualsController : MonoBehaviour
     private Sprite squareSprite;
     private float openAnimElapsed;
     private bool isAnimatingOpen;
-    private float earthAnimTimer;
-    private int earthFrameIndex;
 
     public void Initialize()
     {
@@ -48,8 +40,6 @@ public class PauseMenuVisualsController : MonoBehaviour
         isInitialized = true;
 
         squareSprite = ProceduralArtHelper.CreateSquareSprite();
-        Sprite diskSprite = ProceduralArtHelper.CreateDiskSprite(48);
-        earthFrames = ProceduralArtHelper.CreatePixelEarthFrames(16, 28);
 
         audioSettings = GetComponent<AudioSettingsUI>();
         TMP_Text titleText = FindChildText("Title");
@@ -70,20 +60,12 @@ public class PauseMenuVisualsController : MonoBehaviour
         backdropImage = GetComponent<Image>();
         PixelModalUIHelper.ConfigureFullScreenBackdrop(GetComponent<RectTransform>(), backdropImage, squareSprite, BackdropBaseColor);
 
-        PixelModalUIHelper.ModalFrameRefs frameRefs = PixelModalUIHelper.CreateFramedModalCard(
+        PixelModalUIHelper.ModalFrameRefs frameRefs = PixelModalUIHelper.CreatePokemonModalCard(
             transform,
             "PauseModalCard",
-            new Vector2(860f, 640f),
-            CardBorderColor,
-            CardFillColor,
-            new Color(0.40f, 0.92f, 1f, 0.90f),
-            new Color(1f, 0.84f, 0.34f, 0.92f),
-            new Color(0.22f, 0.72f, 1f, 0.16f),
-            squareSprite,
-            diskSprite);
+            new Vector2(880f, 640f));
         modalCardRect = frameRefs.CardRect;
         modalCanvasGroup = frameRefs.CanvasGroup;
-        cardAuraImage = frameRefs.AuraImage;
 
         BuildHeader(titleText);
         BuildRunStatsStrip();
@@ -115,105 +97,57 @@ public class PauseMenuVisualsController : MonoBehaviour
 
     private void Update()
     {
-        float unscaledDt = Time.unscaledDeltaTime;
+        if (!isAnimatingOpen) return;
 
-        if (isAnimatingOpen)
+        openAnimElapsed += Time.unscaledDeltaTime;
+        float progress = Mathf.Clamp01(openAnimElapsed / OpenAnimDuration);
+        ApplyOpenAnimationProgress(progress);
+        if (progress >= 1f)
         {
-            openAnimElapsed += unscaledDt;
-            float progress = Mathf.Clamp01(openAnimElapsed / OpenAnimDuration);
-            ApplyOpenAnimationProgress(progress);
-            if (progress >= 1f)
-            {
-                isAnimatingOpen = false;
-            }
-        }
-
-        if (earthIconImage != null && earthFrames != null && earthFrames.Length > 0)
-        {
-            earthAnimTimer += unscaledDt;
-            if (earthAnimTimer >= 0.12f)
-            {
-                earthAnimTimer -= 0.12f;
-                earthFrameIndex = (earthFrameIndex + 1) % earthFrames.Length;
-                earthIconImage.sprite = earthFrames[earthFrameIndex];
-            }
-        }
-
-        if (cardAuraImage != null && !isAnimatingOpen)
-        {
-            float pulse = 0.14f + 0.05f * Mathf.Sin(Time.unscaledTime * 2.1f);
-            cardAuraImage.color = new Color(0.22f, 0.72f, 1f, pulse);
+            isAnimatingOpen = false;
         }
     }
 
     private void ApplyOpenAnimationProgress(float progress)
     {
-        float eased = PixelModalUIHelper.EaseOutBack(progress);
-        float alpha = Mathf.SmoothStep(0f, 1f, progress);
+        float eased = Mathf.SmoothStep(0f, 1f, progress);
 
         if (modalCardRect != null)
         {
-            float scale = Mathf.Lerp(0.88f, 1f, eased);
+            float scale = Mathf.Lerp(0.94f, 1f, eased);
             modalCardRect.localScale = new Vector3(scale, scale, 1f);
         }
         if (modalCanvasGroup != null)
         {
-            modalCanvasGroup.alpha = alpha;
+            modalCanvasGroup.alpha = eased;
         }
         if (backdropImage != null)
         {
-            backdropImage.color = new Color(BackdropBaseColor.r, BackdropBaseColor.g, BackdropBaseColor.b, BackdropBaseColor.a * alpha);
+            backdropImage.color = new Color(BackdropBaseColor.r, BackdropBaseColor.g, BackdropBaseColor.b, BackdropBaseColor.a * eased);
         }
     }
 
     private void BuildHeader(TMP_Text titleText)
     {
-        Image pillBg = PixelModalUIHelper.CreateImage(
-            "MissionBadge",
-            modalCardRect,
-            ProceduralArtHelper.CreatePixelCardSprite(32, 16, 2, new Color(0.38f, 0.80f, 1f, 0.72f), new Color(0.06f, 0.13f, 0.28f, 0.96f)),
-            Color.white,
-            new Vector2(0f, 268f),
-            new Vector2(360f, 36f));
-        pillBg.type = Image.Type.Sliced;
-        pillBg.pixelsPerUnitMultiplier = 1.5f;
-        pillBg.raycastTarget = false;
+        if (titleText == null) return;
 
-        if (earthFrames != null && earthFrames.Length > 0)
-        {
-            earthIconImage = PixelModalUIHelper.CreateImage("MissionEarthIcon", pillBg.rectTransform, earthFrames[0], Color.white, new Vector2(-132f, 0f), new Vector2(24f, 24f));
-            earthIconImage.preserveAspect = true;
-            earthIconImage.raycastTarget = false;
-        }
+        RectTransform rt = titleText.rectTransform;
+        rt.SetParent(modalCardRect, false);
+        rt.anchorMin = new Vector2(0.5f, 0.5f);
+        rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = new Vector2(0f, 242f);
+        rt.sizeDelta = new Vector2(760f, 80f);
 
-        TMP_Text badgeText = PixelModalUIHelper.CreateText("MissionBadgeText", pillBg.rectTransform, "SAVE EARTH  -  PAUSED", 18, new Color(0.66f, 0.93f, 1f, 0.98f), new Vector2(14f, 0f), new Vector2(290f, 30f), uiFont, uiFontMaterial);
-        badgeText.fontStyle = FontStyles.Bold;
-        badgeText.characterSpacing = 1.5f;
-
-        if (titleText != null)
-        {
-            RectTransform rt = titleText.rectTransform;
-            rt.SetParent(modalCardRect, false);
-            rt.anchorMin = new Vector2(0.5f, 0.5f);
-            rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = new Vector2(0f, 210f);
-            rt.sizeDelta = new Vector2(740f, 76f);
-
-            titleText.text = "PAUSED";
-            titleText.enableAutoSizing = false;
-            titleText.fontSize = 62f;
-            titleText.fontStyle = FontStyles.Bold;
-            titleText.characterSpacing = 6f;
-            titleText.alignment = TextAlignmentOptions.Center;
-            titleText.color = Color.white;
-            titleText.enableVertexGradient = true;
-            titleText.colorGradient = new VertexGradient(
-                new Color(1f, 1f, 1f, 1f),
-                new Color(1f, 1f, 1f, 1f),
-                new Color(0.52f, 0.90f, 1f, 1f),
-                new Color(0.52f, 0.90f, 1f, 1f));
-            titleText.raycastTarget = false;
-        }
+        titleText.text = "PAUSED";
+        titleText.enableAutoSizing = false;
+        titleText.fontSize = 68f;
+        titleText.fontStyle = FontStyles.Bold;
+        titleText.characterSpacing = 5f;
+        titleText.alignment = TextAlignmentOptions.Center;
+        titleText.enableVertexGradient = false;
+        titleText.color = PixelModalUIHelper.PaletteCreamWhite;
+        titleText.raycastTarget = false;
+        PixelModalUIHelper.ApplyPixelShadow(titleText, new Vector2(3f, -3f));
     }
 
     private void BuildRunStatsStrip()
@@ -221,21 +155,22 @@ public class PauseMenuVisualsController : MonoBehaviour
         Image stripBg = PixelModalUIHelper.CreateImage(
             "RunStatsStrip",
             modalCardRect,
-            ProceduralArtHelper.CreatePixelCardSprite(36, 18, 2, SubCardBorderColor, SubCardFillColor),
+            PixelModalUIHelper.GetSubWindowSprite(),
             Color.white,
-            new Vector2(0f, 146f),
-            new Vector2(760f, 44f));
+            new Vector2(0f, 166f),
+            new Vector2(780f, 58f));
         stripBg.type = Image.Type.Sliced;
-        stripBg.pixelsPerUnitMultiplier = 1.5f;
+        stripBg.pixelsPerUnitMultiplier = 2.2f;
         stripBg.raycastTarget = false;
 
-        statsSummaryText = PixelModalUIHelper.CreateText("RunStatsText", stripBg.rectTransform, "STAGE 1/3  |  NORMAL  |  LV 1  |  0:00", 21, new Color(0.88f, 0.95f, 1f, 0.98f), Vector2.zero, new Vector2(736f, 36f), uiFont, uiFontMaterial);
+        statsSummaryText = PixelModalUIHelper.CreateText("RunStatsText", stripBg.rectTransform, "STAGE 1/3  |  NORMAL  |  LV 1  |  0:00", 24f, PixelModalUIHelper.PaletteCreamWhite, Vector2.zero, new Vector2(748f, 40f), uiFont, uiFontMaterial);
         statsSummaryText.fontStyle = FontStyles.Bold;
         statsSummaryText.characterSpacing = 1f;
         statsSummaryText.textWrappingMode = TextWrappingModes.NoWrap;
         statsSummaryText.enableAutoSizing = true;
-        statsSummaryText.fontSizeMin = 14f;
-        statsSummaryText.fontSizeMax = 21f;
+        statsSummaryText.fontSizeMin = 16f;
+        statsSummaryText.fontSizeMax = 24f;
+        PixelModalUIHelper.ApplyPixelShadow(statsSummaryText);
     }
 
     private void BuildAudioSection(TMP_Text musicLabel, TMP_Text sfxLabel)
@@ -243,20 +178,24 @@ public class PauseMenuVisualsController : MonoBehaviour
         Image audioBox = PixelModalUIHelper.CreateImage(
             "AudioSettingsCard",
             modalCardRect,
-            ProceduralArtHelper.CreatePixelCardSprite(36, 24, 2, SubCardBorderColor, SubCardFillColor),
+            PixelModalUIHelper.GetSubWindowSprite(),
             Color.white,
-            new Vector2(0f, 16f),
-            new Vector2(760f, 174f));
+            new Vector2(0f, 22f),
+            new Vector2(780f, 192f));
         audioBox.type = Image.Type.Sliced;
-        audioBox.pixelsPerUnitMultiplier = 1.5f;
+        audioBox.pixelsPerUnitMultiplier = 1.6f;
         audioBox.raycastTarget = false;
 
-        TMP_Text sectionHeader = PixelModalUIHelper.CreateText("AudioHeader", audioBox.rectTransform, "AUDIO SETTINGS", 21, new Color(1f, 0.86f, 0.42f, 0.98f), new Vector2(0f, 58f), new Vector2(400f, 30f), uiFont, uiFontMaterial);
+        TMP_Text sectionHeader = PixelModalUIHelper.CreateText("AudioHeader", audioBox.rectTransform, "AUDIO SETTINGS", 24f, PixelModalUIHelper.PaletteGoldAccent, new Vector2(0f, 64f), new Vector2(440f, 34f), uiFont, uiFontMaterial);
         sectionHeader.fontStyle = FontStyles.Bold;
-        sectionHeader.characterSpacing = 3f;
+        sectionHeader.characterSpacing = 2.5f;
+        PixelModalUIHelper.ApplyPixelShadow(sectionHeader);
 
-        StyleAudioRow(audioBox.rectTransform, musicLabel, musicBar, "MUSIC", 8f, new Color(0.25f, 0.90f, 0.65f, 1f), out musicPercentText);
-        StyleAudioRow(audioBox.rectTransform, sfxLabel, sfxBar, "SFX", -48f, new Color(0.32f, 0.84f, 1f, 1f), out sfxPercentText);
+        Image divider = PixelModalUIHelper.CreateImage("AudioDivider", audioBox.rectTransform, squareSprite, new Color(0.56f, 0.68f, 0.80f, 0.36f), new Vector2(0f, 40f), new Vector2(724f, 2f));
+        divider.raycastTarget = false;
+
+        StyleAudioRow(audioBox.rectTransform, musicLabel, musicBar, "MUSIC", 4f, out musicPercentText);
+        StyleAudioRow(audioBox.rectTransform, sfxLabel, sfxBar, "SFX", -52f, out sfxPercentText);
     }
 
     private void StyleAudioRow(
@@ -265,7 +204,6 @@ public class PauseMenuVisualsController : MonoBehaviour
         FilledVolumeBar bar,
         string labelText,
         float rowY,
-        Color accentColor,
         out TMP_Text percentText)
     {
         if (label != null)
@@ -274,16 +212,17 @@ public class PauseMenuVisualsController : MonoBehaviour
             lrt.SetParent(parent, false);
             lrt.anchorMin = new Vector2(0.5f, 0.5f);
             lrt.anchorMax = new Vector2(0.5f, 0.5f);
-            lrt.anchoredPosition = new Vector2(-264f, rowY);
-            lrt.sizeDelta = new Vector2(140f, 42f);
+            lrt.anchoredPosition = new Vector2(-268f, rowY);
+            lrt.sizeDelta = new Vector2(144f, 44f);
 
             label.text = labelText;
             label.enableAutoSizing = false;
-            label.fontSize = 27f;
+            label.fontSize = 30f;
             label.fontStyle = FontStyles.Bold;
-            label.color = new Color(0.90f, 0.96f, 1f, 1f);
+            label.color = PixelModalUIHelper.PaletteCreamWhite;
             label.alignment = TextAlignmentOptions.MidlineRight;
             label.raycastTarget = false;
+            PixelModalUIHelper.ApplyPixelShadow(label);
         }
 
         if (bar != null)
@@ -293,15 +232,15 @@ public class PauseMenuVisualsController : MonoBehaviour
             brt.anchorMin = new Vector2(0.5f, 0.5f);
             brt.anchorMax = new Vector2(0.5f, 0.5f);
             brt.anchoredPosition = new Vector2(18f, rowY);
-            brt.sizeDelta = new Vector2(390f, 32f);
+            brt.sizeDelta = new Vector2(390f, 34f);
 
             Image frame = PixelModalUIHelper.CreateImage(
                 labelText + "BarFrame",
                 brt,
-                ProceduralArtHelper.CreatePixelCardSprite(32, 16, 2, new Color(0.45f, 0.82f, 1f, 0.78f), Color.clear),
+                ProceduralArtHelper.CreatePixelCardSprite(32, 16, 2, PixelModalUIHelper.PaletteSubRimLight, Color.clear),
                 Color.white,
                 Vector2.zero,
-                new Vector2(398f, 40f));
+                new Vector2(398f, 42f));
             frame.type = Image.Type.Sliced;
             frame.pixelsPerUnitMultiplier = 2f;
             frame.raycastTarget = false;
@@ -313,14 +252,15 @@ public class PauseMenuVisualsController : MonoBehaviour
                 Image img = childImages[i];
                 if (img != null && img != frame && img.type == Image.Type.Filled)
                 {
-                    img.color = accentColor;
+                    img.color = BarFillSage;
                 }
             }
         }
 
-        percentText = PixelModalUIHelper.CreateText(labelText + "PercentText", parent, "100%", 24, accentColor, new Vector2(288f, rowY), new Vector2(110f, 40f), uiFont, uiFontMaterial);
+        percentText = PixelModalUIHelper.CreateText(labelText + "PercentText", parent, "100%", 28f, PixelModalUIHelper.PaletteCreamWhite, new Vector2(292f, rowY), new Vector2(118f, 44f), uiFont, uiFontMaterial);
         percentText.fontStyle = FontStyles.Bold;
         percentText.alignment = TextAlignmentOptions.MidlineLeft;
+        PixelModalUIHelper.ApplyPixelShadow(percentText);
     }
 
     private void BuildActionButtons(Button mainMenuButton, TMP_Text legacyHintText)
@@ -332,41 +272,38 @@ public class PauseMenuVisualsController : MonoBehaviour
             Button resumeButton = resumeObj.GetComponent<Button>();
             resumeButton.onClick = new Button.ButtonClickedEvent();
             resumeButton.onClick.AddListener(OnResumeClicked);
-            PixelModalUIHelper.ConfigureActionButton(
+            PixelModalUIHelper.ConfigurePokemonButton(
                 resumeButton,
                 "RESUME",
-                new Color(0.10f, 0.44f, 0.31f, 1f),
-                new Color(0.36f, 1f, 0.72f, 1f),
-                new Color(0.95f, 1f, 0.97f, 1f),
+                ProceduralArtHelper.PokemonButtonTone.Primary,
+                PixelModalUIHelper.PaletteCreamWhite,
                 new Vector2(0f, -124f),
-                new Vector2(440f, 72f),
-                34f);
+                new Vector2(460f, 76f),
+                36f);
 
             GameObject restartObj = Instantiate(mainMenuButton.gameObject, modalCardRect);
             restartObj.name = "RestartButton";
             Button restartButton = restartObj.GetComponent<Button>();
             restartButton.onClick = new Button.ButtonClickedEvent();
             restartButton.onClick.AddListener(OnRestartClicked);
-            PixelModalUIHelper.ConfigureActionButton(
+            PixelModalUIHelper.ConfigurePokemonButton(
                 restartButton,
                 "RESTART",
-                new Color(0.30f, 0.20f, 0.07f, 1f),
-                new Color(1f, 0.80f, 0.30f, 1f),
-                new Color(1f, 0.96f, 0.84f, 1f),
-                new Vector2(-172f, -212f),
-                new Vector2(324f, 62f),
-                27f);
+                ProceduralArtHelper.PokemonButtonTone.Standard,
+                PixelModalUIHelper.PaletteCreamWhite,
+                new Vector2(-178f, -218f),
+                new Vector2(336f, 68f),
+                30f);
 
             mainMenuButton.transform.SetParent(modalCardRect, false);
-            PixelModalUIHelper.ConfigureActionButton(
+            PixelModalUIHelper.ConfigurePokemonButton(
                 mainMenuButton,
                 "MAIN MENU",
-                new Color(0.30f, 0.10f, 0.15f, 1f),
-                new Color(1f, 0.46f, 0.54f, 1f),
-                new Color(1f, 0.92f, 0.94f, 1f),
-                new Vector2(172f, -212f),
-                new Vector2(324f, 62f),
-                27f);
+                ProceduralArtHelper.PokemonButtonTone.MutedDanger,
+                PixelModalUIHelper.PaletteCreamWhite,
+                new Vector2(178f, -218f),
+                new Vector2(336f, 68f),
+                30f);
         }
 
         if (legacyHintText != null)
@@ -375,14 +312,15 @@ public class PauseMenuVisualsController : MonoBehaviour
             hrt.SetParent(modalCardRect, false);
             hrt.anchorMin = new Vector2(0.5f, 0.5f);
             hrt.anchorMax = new Vector2(0.5f, 0.5f);
-            hrt.anchoredPosition = new Vector2(0f, -278f);
-            hrt.sizeDelta = new Vector2(700f, 34f);
+            hrt.anchoredPosition = new Vector2(0f, -284f);
+            hrt.sizeDelta = new Vector2(720f, 36f);
 
             legacyHintText.enableAutoSizing = false;
-            legacyHintText.fontSize = 19f;
-            legacyHintText.color = new Color(0.62f, 0.76f, 0.92f, 0.90f);
+            legacyHintText.fontSize = 21f;
+            legacyHintText.color = PixelModalUIHelper.PaletteSoftSteel;
             legacyHintText.alignment = TextAlignmentOptions.Center;
             legacyHintText.raycastTarget = false;
+            PixelModalUIHelper.ApplyPixelShadow(legacyHintText);
             footerHintText = legacyHintText;
             UpdateHintForPlatform();
         }

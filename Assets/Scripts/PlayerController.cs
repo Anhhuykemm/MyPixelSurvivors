@@ -137,6 +137,7 @@ public class PlayerController : MonoBehaviour
         }
 
         lastMoveDirection = new Vector3(0, -1);
+        SyncAnimatorFacingDirection();
         playerHealth = playerMaxHealth;
         UIController.Instance.UpdateHealthSlider();
         UIController.Instance.UpdateExperienceSlider();
@@ -177,6 +178,7 @@ public class PlayerController : MonoBehaviour
             animator.SetFloat("moveY", dashDirection.y);
         } else if (playerMoveDirection == Vector3.zero){
             animator.SetBool("moving", false);
+            SyncAnimatorFacingDirection();
         } else if (Time.timeScale != 0) {
             animator.SetBool("moving", true);
             animator.SetFloat("moveX", inputX);
@@ -630,6 +632,7 @@ public class PlayerController : MonoBehaviour
         if (lastMoveDirection == Vector3.zero){
             lastMoveDirection = new Vector3(0, -1);
         }
+        SyncAnimatorFacingDirection();
 
         immunityTimer = Mathf.Max(0f, save.immunityTimer);
         isImmune = immunityTimer > 0f;
@@ -721,6 +724,7 @@ public class PlayerController : MonoBehaviour
         dashCooldownTimer = 0f;
         playerMoveDirection = Vector3.zero;
         lastMoveDirection = new Vector3(0, -1);
+        SyncAnimatorFacingDirection();
 
         inactiveWeapons.Clear();
         activeWeapons.Clear();
@@ -841,6 +845,13 @@ public class PlayerController : MonoBehaviour
             Vector3 cmPos = new Vector3(targetPos.x, targetPos.y, cmCam.transform.position.z);
             cmCam.ForceCameraPosition(cmPos, cmCam.transform.rotation);
         }
+    }
+
+    private void SyncAnimatorFacingDirection(){
+        if (animator == null) return;
+        Vector3 dir = lastMoveDirection.sqrMagnitude > 0.01f ? lastMoveDirection : Vector3.down;
+        animator.SetFloat("moveX", dir.x);
+        animator.SetFloat("moveY", dir.y);
     }
 
     public void IncreaseMaxHealth(int value){

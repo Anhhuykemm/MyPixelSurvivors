@@ -3,23 +3,19 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Nâng cấp đồng bộ giao diện 3 hộp thoại phụ trên Main Menu:
+/// Nâng cấp đồng bộ giao diện 3 hộp thoại phụ trên Main Menu theo phong cách pixel Pokémon GBA/DS:
 /// - Chọn độ khó (Map Select Panel)
 /// - Âm thanh (Audio Panel)
 /// - Bảng xếp hạng (Leaderboard Panel)
-/// Gỡ Animator cũ làm lệch kích thước chữ/nút và đồng bộ hóa khung thẻ pixel-art Save Earth.
+/// Tông màu tiết chế (xanh thép - kem - vàng nhạt/rêu), phông chữ lớn dễ đọc và có con trỏ ▶ chọn lựa.
 /// </summary>
 public class MainMenuModalStyler
 {
-    private static readonly Color BackdropColor = new Color(0.02f, 0.04f, 0.10f, 0.84f);
-    private static readonly Color CardBorderColor = new Color(0.42f, 0.86f, 1f, 0.94f);
-    private static readonly Color CardFillColor = new Color(0.05f, 0.09f, 0.21f, 0.97f);
-    private static readonly Color SubBorderColor = new Color(0.28f, 0.56f, 0.86f, 0.62f);
-    private static readonly Color SubFillColor = new Color(0.03f, 0.06f, 0.14f, 0.94f);
+    private static readonly Color BackdropColor = new Color(0.02f, 0.04f, 0.09f, 0.84f);
+    private static readonly Color BarFillSage = new Color(0.38f, 0.72f, 0.52f, 1f);
 
     private readonly TMP_FontAsset pixelFont;
     private readonly Sprite squareSprite;
-    private readonly Sprite diskSprite;
 
     private Button easyButton;
     private Button normalButton;
@@ -30,7 +26,6 @@ public class MainMenuModalStyler
     {
         pixelFont = font;
         squareSprite = square;
-        diskSprite = disk;
     }
 
     public void StyleAllModals(Transform canvasRoot)
@@ -44,30 +39,7 @@ public class MainMenuModalStyler
     public void ApplyDifficultySelectionVisual(int selectedIndex)
     {
         Button[] btns = { easyButton, normalButton, hardButton };
-        Color[] activeFills =
-        {
-            new Color(0.10f, 0.44f, 0.26f, 1f),
-            new Color(0.08f, 0.34f, 0.54f, 1f),
-            new Color(0.42f, 0.11f, 0.16f, 1f)
-        };
-        Color[] activeBorders =
-        {
-            new Color(0.38f, 1f, 0.72f, 1f),
-            new Color(0.42f, 0.90f, 1f, 1f),
-            new Color(1f, 0.46f, 0.52f, 1f)
-        };
-        Color[] activeTagColors =
-        {
-            new Color(0.55f, 1f, 0.78f, 1f),
-            new Color(0.58f, 0.92f, 1f, 1f),
-            new Color(1f, 0.64f, 0.58f, 1f)
-        };
-
-        Color inactiveFill = new Color(0.06f, 0.10f, 0.20f, 0.94f);
-        Color inactiveBorder = new Color(0.30f, 0.44f, 0.64f, 0.72f);
-        Color inactiveText = new Color(0.68f, 0.76f, 0.88f, 0.88f);
-
-        float[] xPositions = { -254f, 0f, 254f };
+        float[] xPositions = { -276f, 0f, 276f };
         string[] labels = { "EASY", "NORMAL", "HARD" };
 
         for (int i = 0; i < btns.Length; i++)
@@ -79,18 +51,18 @@ public class MainMenuModalStyler
             ConfigureStyledButton(
                 btn,
                 labels[i],
-                isSelected ? activeFills[i] : inactiveFill,
-                isSelected ? activeBorders[i] : inactiveBorder,
-                isSelected ? Color.white : inactiveText,
-                new Vector2(xPositions[i], 72f),
-                new Vector2(226f, 70f),
-                isSelected ? 26f : 23f);
+                isSelected ? ProceduralArtHelper.PokemonButtonTone.Highlight : ProceduralArtHelper.PokemonButtonTone.Standard,
+                isSelected ? PixelModalUIHelper.PaletteCreamWhite : PixelModalUIHelper.PaletteSoftSteel,
+                new Vector2(xPositions[i], 74f),
+                new Vector2(252f, 78f),
+                isSelected ? 30f : 27f,
+                persistentCursor: isSelected);
 
             if (difficultyTags[i] != null)
             {
                 difficultyTags[i].color = isSelected
-                    ? activeTagColors[i]
-                    : new Color(0.55f, 0.64f, 0.78f, 0.70f);
+                    ? PixelModalUIHelper.PaletteGoldAccent
+                    : new Color(0.64f, 0.72f, 0.82f, 0.90f);
             }
         }
     }
@@ -101,14 +73,12 @@ public class MainMenuModalStyler
 
         Transform dialogTf = PrepareModalFrame(
             panelTransform,
-            new Vector2(880f, 560f),
-            new Color(0.22f, 0.72f, 1f, 0.16f),
+            new Vector2(920f, 560f),
             out TMP_FontAsset font,
             out Material fontMat);
         if (dialogTf == null) return;
 
         RectTransform dialogRt = dialogTf.GetComponent<RectTransform>();
-        BuildBadgePill(dialogRt, "SAVE EARTH  -  NEW MISSION", new Vector2(0f, 232f), new Vector2(360f, 34f), font, fontMat);
 
         Transform titleTf = dialogTf.Find("Map Select Title");
         if (titleTf != null && titleTf.TryGetComponent(out TMP_Text titleText))
@@ -117,10 +87,9 @@ public class MainMenuModalStyler
                 titleText,
                 dialogRt,
                 "SELECT DIFFICULTY",
-                new Vector2(0f, 178f),
-                new Vector2(760f, 68f),
-                52f,
-                new Color(0.52f, 0.90f, 1f, 1f));
+                new Vector2(0f, 194f),
+                new Vector2(820f, 76f),
+                58f);
         }
 
         easyButton = FindButton(dialogTf, "Easy Button");
@@ -128,20 +97,21 @@ public class MainMenuModalStyler
         hardButton = FindButton(dialogTf, "Hard Button");
 
         string[] multTags = { "HP / DMG  x0.65", "STANDARD  x0.85", "EXTREME  x1.25" };
-        float[] xPos = { -254f, 0f, 254f };
+        float[] xPos = { -276f, 0f, 276f };
         for (int i = 0; i < 3; i++)
         {
             difficultyTags[i] = PixelModalUIHelper.CreateText(
                 $"DifficultyHint_{i}",
                 dialogRt,
                 multTags[i],
-                16f,
-                new Color(0.65f, 0.78f, 0.92f, 0.82f),
-                new Vector2(xPos[i], 20f),
-                new Vector2(226f, 26f),
+                22f,
+                new Color(0.64f, 0.72f, 0.82f, 0.90f),
+                new Vector2(xPos[i], 14f),
+                new Vector2(254f, 34f),
                 font,
                 fontMat);
             difficultyTags[i].fontStyle = FontStyles.Bold;
+            PixelModalUIHelper.ApplyPixelShadow(difficultyTags[i]);
         }
 
         ApplyDifficultySelectionVisual((int)MapSelectionManager.SelectedDifficulty);
@@ -152,12 +122,12 @@ public class MainMenuModalStyler
             Image summaryBg = PixelModalUIHelper.CreateImage(
                 "SummaryCard",
                 dialogRt,
-                ProceduralArtHelper.CreatePixelCardSprite(36, 18, 2, SubBorderColor, SubFillColor),
+                PixelModalUIHelper.GetSubWindowSprite(),
                 Color.white,
-                new Vector2(0f, -46f),
-                new Vector2(756f, 52f));
+                new Vector2(0f, -58f),
+                new Vector2(812f, 64f));
             summaryBg.type = Image.Type.Sliced;
-            summaryBg.pixelsPerUnitMultiplier = 1.5f;
+            summaryBg.pixelsPerUnitMultiplier = 2.2f;
             summaryBg.raycastTarget = false;
 
             RectTransform srt = summaryText.rectTransform;
@@ -165,40 +135,39 @@ public class MainMenuModalStyler
             srt.anchorMin = new Vector2(0.5f, 0.5f);
             srt.anchorMax = new Vector2(0.5f, 0.5f);
             srt.anchoredPosition = Vector2.zero;
-            srt.sizeDelta = new Vector2(728f, 40f);
+            srt.sizeDelta = new Vector2(776f, 48f);
 
             summaryText.enableAutoSizing = true;
-            summaryText.fontSizeMin = 14f;
-            summaryText.fontSizeMax = 21f;
-            summaryText.fontSize = 21f;
+            summaryText.fontSizeMin = 18f;
+            summaryText.fontSizeMax = 25f;
+            summaryText.fontSize = 25f;
             summaryText.fontStyle = FontStyles.Bold;
-            summaryText.color = new Color(0.88f, 0.95f, 1f, 0.98f);
+            summaryText.color = PixelModalUIHelper.PaletteCreamWhite;
             summaryText.alignment = TextAlignmentOptions.Center;
             summaryText.textWrappingMode = TextWrappingModes.NoWrap;
             summaryText.raycastTarget = false;
+            PixelModalUIHelper.ApplyPixelShadow(summaryText);
         }
 
         Button playBtn = FindButton(dialogTf, "Play Button");
         ConfigureStyledButton(
             playBtn,
             "PLAY",
-            new Color(0.10f, 0.44f, 0.30f, 1f),
-            new Color(0.36f, 1f, 0.72f, 1f),
-            new Color(0.95f, 1f, 0.97f, 1f),
-            new Vector2(-168f, -166f),
-            new Vector2(304f, 70f),
-            30f);
+            ProceduralArtHelper.PokemonButtonTone.Primary,
+            PixelModalUIHelper.PaletteCreamWhite,
+            new Vector2(-176f, -178f),
+            new Vector2(316f, 76f),
+            32f);
 
         Button backBtn = FindButton(dialogTf, "Back Button");
         ConfigureStyledButton(
             backBtn,
             "BACK",
-            new Color(0.28f, 0.10f, 0.15f, 1f),
-            new Color(1f, 0.46f, 0.54f, 1f),
-            new Color(1f, 0.92f, 0.94f, 1f),
-            new Vector2(168f, -166f),
-            new Vector2(304f, 70f),
-            30f);
+            ProceduralArtHelper.PokemonButtonTone.MutedDanger,
+            PixelModalUIHelper.PaletteCreamWhite,
+            new Vector2(176f, -178f),
+            new Vector2(316f, 76f),
+            32f);
     }
 
     private void StyleAudioModal(Transform panelTransform)
@@ -207,14 +176,12 @@ public class MainMenuModalStyler
 
         Transform dialogTf = PrepareModalFrame(
             panelTransform,
-            new Vector2(790f, 500f),
-            new Color(0.22f, 0.72f, 1f, 0.16f),
+            new Vector2(840f, 510f),
             out TMP_FontAsset font,
             out Material fontMat);
         if (dialogTf == null) return;
 
         RectTransform dialogRt = dialogTf.GetComponent<RectTransform>();
-        BuildBadgePill(dialogRt, "SAVE EARTH  -  AUDIO", new Vector2(0f, 204f), new Vector2(320f, 34f), font, fontMat);
 
         Transform titleTf = dialogTf.Find("Audio Title");
         if (titleTf != null && titleTf.TryGetComponent(out TMP_Text titleText))
@@ -223,21 +190,20 @@ public class MainMenuModalStyler
                 titleText,
                 dialogRt,
                 "AUDIO SETTINGS",
-                new Vector2(0f, 148f),
-                new Vector2(680f, 66f),
-                48f,
-                new Color(0.52f, 0.90f, 1f, 1f));
+                new Vector2(0f, 174f),
+                new Vector2(740f, 72f),
+                54f);
         }
 
         Image audioBox = PixelModalUIHelper.CreateImage(
             "AudioSettingsCard",
             dialogRt,
-            ProceduralArtHelper.CreatePixelCardSprite(36, 24, 2, SubBorderColor, SubFillColor),
+            PixelModalUIHelper.GetSubWindowSprite(),
             Color.white,
-            new Vector2(0f, 8f),
-            new Vector2(684f, 174f));
+            new Vector2(0f, 10f),
+            new Vector2(736f, 192f));
         audioBox.type = Image.Type.Sliced;
-        audioBox.pixelsPerUnitMultiplier = 1.5f;
+        audioBox.pixelsPerUnitMultiplier = 1.6f;
         audioBox.raycastTarget = false;
 
         FilledVolumeBar musicBar = FindBar(dialogTf, "Music Slider");
@@ -245,8 +211,8 @@ public class MainMenuModalStyler
         TMP_Text musicLabel = FindText(dialogTf, "Music");
         TMP_Text sfxLabel = FindText(dialogTf, "SFX");
 
-        TMP_Text musicPct = StyleAudioSliderRow(audioBox.rectTransform, musicLabel, musicBar, "MUSIC", 36f, new Color(0.25f, 0.90f, 0.65f, 1f), font, fontMat);
-        TMP_Text sfxPct = StyleAudioSliderRow(audioBox.rectTransform, sfxLabel, sfxBar, "SFX", -36f, new Color(0.32f, 0.84f, 1f, 1f), font, fontMat);
+        TMP_Text musicPct = StyleAudioSliderRow(audioBox.rectTransform, musicLabel, musicBar, "MUSIC", 42f, font, fontMat);
+        TMP_Text sfxPct = StyleAudioSliderRow(audioBox.rectTransform, sfxLabel, sfxBar, "SFX", -42f, font, fontMat);
 
         AudioSettingsUI settingsUi = panelTransform.GetComponent<AudioSettingsUI>();
         MenuAudioPercentBinder binder = panelTransform.GetComponent<MenuAudioPercentBinder>();
@@ -257,12 +223,11 @@ public class MainMenuModalStyler
         ConfigureStyledButton(
             closeBtn,
             "BACK",
-            new Color(0.28f, 0.10f, 0.15f, 1f),
-            new Color(1f, 0.46f, 0.54f, 1f),
-            new Color(1f, 0.92f, 0.94f, 1f),
-            new Vector2(0f, -158f),
-            new Vector2(304f, 66f),
-            28f);
+            ProceduralArtHelper.PokemonButtonTone.MutedDanger,
+            PixelModalUIHelper.PaletteCreamWhite,
+            new Vector2(0f, -166f),
+            new Vector2(316f, 72f),
+            30f);
     }
 
     private void StyleLeaderboardModal(Transform panelTransform)
@@ -271,14 +236,12 @@ public class MainMenuModalStyler
 
         Transform dialogTf = PrepareModalFrame(
             panelTransform,
-            new Vector2(930f, 570f),
-            new Color(0.28f, 0.72f, 1f, 0.16f),
-            out TMP_FontAsset font,
-            out Material fontMat);
+            new Vector2(980f, 590f),
+            out _,
+            out _);
         if (dialogTf == null) return;
 
         RectTransform dialogRt = dialogTf.GetComponent<RectTransform>();
-        BuildBadgePill(dialogRt, "SAVE EARTH  -  HALL OF HEROES", new Vector2(0f, 236f), new Vector2(390f, 34f), font, fontMat);
 
         Transform titleTf = dialogTf.Find("Leaderboard Title");
         if (titleTf != null && titleTf.TryGetComponent(out TMP_Text titleText))
@@ -287,41 +250,39 @@ public class MainMenuModalStyler
                 titleText,
                 dialogRt,
                 "LEADERBOARD",
-                new Vector2(0f, 182f),
-                new Vector2(760f, 68f),
-                50f,
-                new Color(1f, 0.84f, 0.36f, 1f));
+                new Vector2(0f, 208f),
+                new Vector2(820f, 76f),
+                56f);
         }
 
-        StyleLeaderboardColumn(dialogTf.Find("Easy Column"), new Vector2(-276f, -8f), "EASY", new Color(0.38f, 1f, 0.72f, 0.85f), new Color(0.45f, 0.96f, 0.68f, 1f));
-        StyleLeaderboardColumn(dialogTf.Find("Normal Column"), new Vector2(0f, -8f), "NORMAL", new Color(0.40f, 0.88f, 1f, 0.85f), new Color(0.48f, 0.90f, 1f, 1f));
-        StyleLeaderboardColumn(dialogTf.Find("Hard Column"), new Vector2(276f, -8f), "HARD", new Color(1f, 0.46f, 0.50f, 0.85f), new Color(1f, 0.56f, 0.52f, 1f));
+        StyleLeaderboardColumn(dialogTf.Find("Easy Column"), new Vector2(-296f, -6f), "EASY");
+        StyleLeaderboardColumn(dialogTf.Find("Normal Column"), new Vector2(0f, -6f), "NORMAL");
+        StyleLeaderboardColumn(dialogTf.Find("Hard Column"), new Vector2(296f, -6f), "HARD");
 
         Button closeBtn = FindButton(dialogTf, "Close Button");
         ConfigureStyledButton(
             closeBtn,
             "BACK",
-            new Color(0.28f, 0.10f, 0.15f, 1f),
-            new Color(1f, 0.46f, 0.54f, 1f),
-            new Color(1f, 0.92f, 0.94f, 1f),
-            new Vector2(0f, -206f),
-            new Vector2(304f, 64f),
-            28f);
+            ProceduralArtHelper.PokemonButtonTone.MutedDanger,
+            PixelModalUIHelper.PaletteCreamWhite,
+            new Vector2(0f, -214f),
+            new Vector2(316f, 70f),
+            30f);
     }
 
-    private void StyleLeaderboardColumn(Transform colTf, Vector2 pos, string heading, Color borderCol, Color headingCol)
+    private void StyleLeaderboardColumn(Transform colTf, Vector2 pos, string heading)
     {
         if (colTf == null) return;
 
         RectTransform rt = colTf.GetComponent<RectTransform>();
         rt.anchoredPosition = pos;
-        rt.sizeDelta = new Vector2(256f, 256f);
+        rt.sizeDelta = new Vector2(280f, 290f);
 
         if (colTf.TryGetComponent(out Image bg))
         {
-            bg.sprite = ProceduralArtHelper.CreatePixelCardSprite(36, 28, 2, borderCol, SubFillColor, bevelTop: true);
+            bg.sprite = PixelModalUIHelper.GetSubWindowSprite();
             bg.type = Image.Type.Sliced;
-            bg.pixelsPerUnitMultiplier = 1.5f;
+            bg.pixelsPerUnitMultiplier = 1.6f;
             bg.color = Color.white;
         }
 
@@ -337,20 +298,22 @@ public class MainMenuModalStyler
             {
                 t.text = heading;
                 t.enableAutoSizing = false;
-                t.fontSize = 26f;
+                t.fontSize = 28f;
                 t.fontStyle = FontStyles.Bold;
-                t.color = headingCol;
-                t.rectTransform.anchoredPosition = new Vector2(0f, 94f);
-                t.rectTransform.sizeDelta = new Vector2(232f, 38f);
+                t.color = PixelModalUIHelper.PaletteGoldAccent;
+                t.rectTransform.anchoredPosition = new Vector2(0f, 108f);
+                t.rectTransform.sizeDelta = new Vector2(252f, 40f);
+                PixelModalUIHelper.ApplyPixelShadow(t);
             }
             else
             {
                 t.enableAutoSizing = false;
-                t.fontSize = 22f;
-                t.lineSpacing = 12f;
-                t.color = new Color(0.88f, 0.95f, 1f, 0.96f);
+                t.fontSize = 25f;
+                t.lineSpacing = 14f;
+                t.color = PixelModalUIHelper.PaletteCreamWhite;
                 t.rectTransform.anchoredPosition = new Vector2(0f, -22f);
-                t.rectTransform.sizeDelta = new Vector2(232f, 184f);
+                t.rectTransform.sizeDelta = new Vector2(252f, 206f);
+                PixelModalUIHelper.ApplyPixelShadow(t);
             }
         }
     }
@@ -361,7 +324,6 @@ public class MainMenuModalStyler
         FilledVolumeBar bar,
         string labelStr,
         float rowY,
-        Color accentColor,
         TMP_FontAsset font,
         Material fontMat)
     {
@@ -371,15 +333,16 @@ public class MainMenuModalStyler
             lrt.SetParent(boxRt, false);
             lrt.anchorMin = new Vector2(0.5f, 0.5f);
             lrt.anchorMax = new Vector2(0.5f, 0.5f);
-            lrt.anchoredPosition = new Vector2(-232f, rowY);
-            lrt.sizeDelta = new Vector2(124f, 40f);
+            lrt.anchoredPosition = new Vector2(-244f, rowY);
+            lrt.sizeDelta = new Vector2(144f, 44f);
             label.text = labelStr;
             label.enableAutoSizing = false;
-            label.fontSize = 26f;
+            label.fontSize = 30f;
             label.fontStyle = FontStyles.Bold;
-            label.color = new Color(0.90f, 0.96f, 1f, 1f);
+            label.color = PixelModalUIHelper.PaletteCreamWhite;
             label.alignment = TextAlignmentOptions.MidlineRight;
             label.raycastTarget = false;
+            PixelModalUIHelper.ApplyPixelShadow(label);
         }
 
         if (bar != null)
@@ -389,15 +352,15 @@ public class MainMenuModalStyler
             brt.anchorMin = new Vector2(0.5f, 0.5f);
             brt.anchorMax = new Vector2(0.5f, 0.5f);
             brt.anchoredPosition = new Vector2(20f, rowY);
-            brt.sizeDelta = new Vector2(354f, 32f);
+            brt.sizeDelta = new Vector2(360f, 34f);
 
             Image frame = PixelModalUIHelper.CreateImage(
                 labelStr + "BarFrame",
                 brt,
-                ProceduralArtHelper.CreatePixelCardSprite(32, 16, 2, new Color(0.45f, 0.82f, 1f, 0.78f), Color.clear),
+                ProceduralArtHelper.CreatePixelCardSprite(32, 16, 2, PixelModalUIHelper.PaletteSubRimLight, Color.clear),
                 Color.white,
                 Vector2.zero,
-                new Vector2(362f, 40f));
+                new Vector2(368f, 42f));
             frame.type = Image.Type.Sliced;
             frame.pixelsPerUnitMultiplier = 2f;
             frame.raycastTarget = false;
@@ -408,21 +371,21 @@ public class MainMenuModalStyler
             {
                 if (imgs[i] != null && imgs[i] != frame && imgs[i].type == Image.Type.Filled)
                 {
-                    imgs[i].color = accentColor;
+                    imgs[i].color = BarFillSage;
                 }
             }
         }
 
-        TMP_Text pct = PixelModalUIHelper.CreateText(labelStr + "PercentText", boxRt, "100%", 24f, accentColor, new Vector2(262f, rowY), new Vector2(104f, 40f), font, fontMat);
+        TMP_Text pct = PixelModalUIHelper.CreateText(labelStr + "PercentText", boxRt, "100%", 28f, PixelModalUIHelper.PaletteCreamWhite, new Vector2(278f, rowY), new Vector2(114f, 44f), font, fontMat);
         pct.fontStyle = FontStyles.Bold;
         pct.alignment = TextAlignmentOptions.MidlineLeft;
+        PixelModalUIHelper.ApplyPixelShadow(pct);
         return pct;
     }
 
     private Transform PrepareModalFrame(
         Transform panelTransform,
         Vector2 cardSize,
-        Color auraColor,
         out TMP_FontAsset resolvedFont,
         out Material resolvedMat)
     {
@@ -451,8 +414,9 @@ public class MainMenuModalStyler
 
         if (dialogTf.TryGetComponent(out Image cardImg))
         {
-            cardImg.sprite = ProceduralArtHelper.CreatePixelCardSprite(40, 40, 3, CardBorderColor, CardFillColor, bevelTop: true);
+            cardImg.sprite = PixelModalUIHelper.GetDefaultWindowSprite();
             cardImg.type = Image.Type.Sliced;
+            cardImg.pixelsPerUnitMultiplier = 1.6f;
             cardImg.color = Color.white;
             cardImg.raycastTarget = true;
         }
@@ -460,51 +424,14 @@ public class MainMenuModalStyler
         CanvasGroup cg = dialogTf.GetComponent<CanvasGroup>();
         if (cg == null) cg = dialogTf.gameObject.AddComponent<CanvasGroup>();
 
-        Image auraImg = PixelModalUIHelper.CreateImage(
-            "ModalAuraGlow",
-            panelTransform,
-            diskSprite,
-            auraColor,
-            Vector2.zero,
-            cardSize + new Vector2(160f, 140f));
-        auraImg.raycastTarget = false;
-        auraImg.transform.SetSiblingIndex(0);
-
-        float halfW = cardSize.x * 0.5f - 14f;
-        float halfH = cardSize.y * 0.5f - 14f;
-        PixelModalUIHelper.CreateImage("TopTrimBar", dialogRt, squareSprite, new Color(0.40f, 0.92f, 1f, 0.90f), new Vector2(0f, halfH + 2f), new Vector2(cardSize.x - 48f, 4f)).raycastTarget = false;
-        Color cornerGold = new Color(1f, 0.84f, 0.34f, 0.92f);
-        PixelModalUIHelper.CreateImage("CornerTL", dialogRt, squareSprite, cornerGold, new Vector2(-halfW, halfH), new Vector2(10f, 10f)).raycastTarget = false;
-        PixelModalUIHelper.CreateImage("CornerTR", dialogRt, squareSprite, cornerGold, new Vector2(halfW, halfH), new Vector2(10f, 10f)).raycastTarget = false;
-        PixelModalUIHelper.CreateImage("CornerBL", dialogRt, squareSprite, cornerGold, new Vector2(-halfW, -halfH), new Vector2(10f, 10f)).raycastTarget = false;
-        PixelModalUIHelper.CreateImage("CornerBR", dialogRt, squareSprite, cornerGold, new Vector2(halfW, -halfH), new Vector2(10f, 10f)).raycastTarget = false;
-
         PixelModalUIHelper.ModalPopInAnimator popIn = panelTransform.GetComponent<PixelModalUIHelper.ModalPopInAnimator>();
         if (popIn == null) popIn = panelTransform.gameObject.AddComponent<PixelModalUIHelper.ModalPopInAnimator>();
-        popIn.Configure(dialogRt, cg, backdrop, BackdropColor, auraImg);
+        popIn.Configure(dialogRt, cg, backdrop, BackdropColor);
 
         return dialogTf;
     }
 
-    private void BuildBadgePill(RectTransform parent, string text, Vector2 pos, Vector2 size, TMP_FontAsset font, Material fontMat)
-    {
-        Image pill = PixelModalUIHelper.CreateImage(
-            "ModalBadgePill",
-            parent,
-            ProceduralArtHelper.CreatePixelCardSprite(32, 16, 2, new Color(0.38f, 0.80f, 1f, 0.72f), new Color(0.06f, 0.13f, 0.28f, 0.96f)),
-            Color.white,
-            pos,
-            size);
-        pill.type = Image.Type.Sliced;
-        pill.pixelsPerUnitMultiplier = 1.5f;
-        pill.raycastTarget = false;
-
-        TMP_Text label = PixelModalUIHelper.CreateText("BadgeText", pill.rectTransform, text, 17f, new Color(0.66f, 0.93f, 1f, 0.98f), Vector2.zero, size - new Vector2(20f, 6f), font, fontMat);
-        label.fontStyle = FontStyles.Bold;
-        label.characterSpacing = 1.5f;
-    }
-
-    private static void StyleModalTitle(TMP_Text titleText, RectTransform parent, string label, Vector2 pos, Vector2 size, float fontSize, Color bottomGradColor)
+    private static void StyleModalTitle(TMP_Text titleText, RectTransform parent, string label, Vector2 pos, Vector2 size, float fontSize)
     {
         RectTransform rt = titleText.rectTransform;
         rt.SetParent(parent, false);
@@ -517,25 +444,32 @@ public class MainMenuModalStyler
         titleText.enableAutoSizing = false;
         titleText.fontSize = fontSize;
         titleText.fontStyle = FontStyles.Bold;
-        titleText.characterSpacing = 4f;
+        titleText.characterSpacing = 3f;
         titleText.alignment = TextAlignmentOptions.Center;
         titleText.textWrappingMode = TextWrappingModes.NoWrap;
-        titleText.color = Color.white;
-        titleText.enableVertexGradient = true;
-        titleText.colorGradient = new VertexGradient(Color.white, Color.white, bottomGradColor, bottomGradColor);
+        titleText.enableVertexGradient = false;
+        titleText.color = PixelModalUIHelper.PaletteCreamWhite;
         titleText.raycastTarget = false;
+        PixelModalUIHelper.ApplyPixelShadow(titleText, new Vector2(3f, -3f));
     }
 
-    private static void ConfigureStyledButton(Button btn, string label, Color fill, Color border, Color textColor, Vector2 pos, Vector2 size, float fontSize)
+    private static void ConfigureStyledButton(
+        Button btn,
+        string label,
+        ProceduralArtHelper.PokemonButtonTone tone,
+        Color textColor,
+        Vector2 pos,
+        Vector2 size,
+        float fontSize,
+        bool persistentCursor = false)
     {
         if (btn == null) return;
-        PixelModalUIHelper.ConfigureActionButton(btn, label, fill, border, textColor, pos, size, fontSize);
+        PixelModalUIHelper.ConfigurePokemonButton(btn, label, tone, textColor, pos, size, fontSize, persistentCursor: persistentCursor);
         TMP_Text t = btn.GetComponentInChildren<TMP_Text>(true);
         if (t != null)
         {
             t.textWrappingMode = TextWrappingModes.NoWrap;
             t.overflowMode = TextOverflowModes.Ellipsis;
-            t.margin = new Vector4(12f, 4f, 12f, 4f);
         }
     }
 

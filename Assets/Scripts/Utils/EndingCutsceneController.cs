@@ -528,21 +528,42 @@ public class EndingCutsceneController : MonoBehaviour
 
         topBar = CreateUiImage("TopBar", oRoot, Color.black, new Vector2(0f, 1f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero).rectTransform;
         topBar.pivot = new Vector2(0.5f, 1f);
+        CreateUiImage("TopRim", topBar, PixelModalUIHelper.PaletteSubRimLight, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 3f)).raycastTarget = false;
+
         bottomBar = CreateUiImage("BottomBar", oRoot, Color.black, Vector2.zero, new Vector2(1f, 0f), Vector2.zero, Vector2.zero).rectTransform;
         bottomBar.pivot = new Vector2(0.5f, 0f);
+        CreateUiImage("BottomRim", bottomBar, PixelModalUIHelper.PaletteSubRimLight, new Vector2(0f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(0f, 3f)).raycastTarget = false;
 
-        phaseTagText = CreateUiText("PhaseTag", oRoot, "", 28, new Color(0.64f, 0.92f, 1f, 0.92f), new Vector2(0f, 495f), new Vector2(1200f, 54f), useUnicode: false);
-        subtitleText = CreateUiText("SubtitleText", oRoot, "", 36, new Color(1f, 0.97f, 0.86f, 1f), new Vector2(0f, -486f), new Vector2(1660f, 84f), useUnicode: true);
+        phaseTagText = CreateUiText("PhaseTag", oRoot, "", 28, PixelModalUIHelper.PaletteGoldAccent, new Vector2(0f, 496f), new Vector2(1200f, 54f), useUnicode: false);
+        phaseTagText.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(phaseTagText);
+
+        subtitleText = CreateUiText("SubtitleText", oRoot, "", 38, PixelModalUIHelper.PaletteCreamWhite, new Vector2(0f, -486f), new Vector2(1660f, 84f), useUnicode: true);
         subtitleText.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(subtitleText);
 
         BuildVictoryBannerPanel(oRoot);
         BuildAfterCreditsPanel(oRoot);
         BuildActionPanel(oRoot);
 
-        // Nút Skip ở góc phải dưới
-        skipButtonObj = CreateButton("SkipButton", oRoot, "SKIP >>", new Vector2(1f, 0f), new Vector2(-36f, 24f), new Vector2(210f, 56f), new Color(0.24f, 0.34f, 0.52f, 0.92f), SkipToAfterCredits);
+        // Nút Bỏ qua ở góc phải dưới theo phong cách nút Pokémon
+        skipButtonObj = CreatePokemonActionButton(
+            "SkipButton",
+            oRoot,
+            "BỎ QUA >>",
+            ProceduralArtHelper.PokemonButtonTone.Standard,
+            new Vector2(1f, 0f),
+            new Vector2(-36f, 20f),
+            new Vector2(224f, 54f),
+            22f,
+            useUnicode: true,
+            enableCursor: false,
+            SkipToAfterCredits);
         RectTransform skipRt = skipButtonObj.GetComponent<RectTransform>();
+        skipRt.anchorMin = new Vector2(1f, 0f);
+        skipRt.anchorMax = new Vector2(1f, 0f);
         skipRt.pivot = new Vector2(1f, 0f);
+        skipRt.anchoredPosition = new Vector2(-36f, 20f);
 
         flashOverlay = CreateUiImage("WhiteFlash", oRoot, new Color(1f, 0.98f, 0.88f, 0f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         flashOverlay.raycastTarget = false;
@@ -561,20 +582,37 @@ public class EndingCutsceneController : MonoBehaviour
         victoryBannerCanvasGroup = victoryBannerGroup.AddComponent<CanvasGroup>();
         victoryBannerCanvasGroup.alpha = 0f;
 
-        Image panelBg = CreateUiImage("BannerBg", rt, new Color(0.03f, 0.07f, 0.16f, 0.84f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(1380f, 440f));
+        Image panelBg = CreateUiImage("BannerBg", rt, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(1300f, 456f));
+        panelBg.sprite = PixelModalUIHelper.GetDefaultWindowSprite();
+        panelBg.type = Image.Type.Sliced;
+        panelBg.pixelsPerUnitMultiplier = 1.6f;
         panelBg.raycastTarget = false;
 
-        TMP_Text mainTitle = CreateUiText("VictoryGameTitle", rt, "SAVE EARTH", 108, new Color(1f, 0.85f, 0.28f, 1f), new Vector2(0f, 95f), new Vector2(1300f, 130f), useUnicode: false);
-        mainTitle.fontStyle = FontStyles.Bold;
+        RectTransform cardRt = panelBg.rectTransform;
 
-        TMP_Text victoryVn = CreateUiText("VictorySubVn", rt, "CHIẾN THẮNG VĨ ĐẠI — TRÁI ĐẤT ĐÃ ĐƯỢC BẢO VỆ!", 40, new Color(0.52f, 1f, 0.72f, 1f), new Vector2(0f, -8f), new Vector2(1300f, 70f), useUnicode: true);
+        TMP_Text mainTitle = CreateUiText("VictoryGameTitle", cardRt, "SAVE EARTH", 94, PixelModalUIHelper.PaletteCreamWhite, new Vector2(0f, 144f), new Vector2(1200f, 114f), useUnicode: false);
+        mainTitle.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(mainTitle, new Vector2(4f, -4f));
+
+        TMP_Text victoryVn = CreateUiText("VictorySubVn", cardRt, "CHIẾN THẮNG VĨ ĐẠI  —  TRÁI ĐẤT ĐÃ ĐƯỢC BẢO VỆ!", 38, PixelModalUIHelper.PaletteGoldAccent, new Vector2(0f, 54f), new Vector2(1200f, 64f), useUnicode: true);
         victoryVn.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(victoryVn);
+
+        Image statsBox = CreateUiImage("VictoryStatsBox", cardRt, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -34f), new Vector2(1140f, 76f));
+        statsBox.sprite = PixelModalUIHelper.GetSubWindowSprite();
+        statsBox.type = Image.Type.Sliced;
+        statsBox.pixelsPerUnitMultiplier = 2.1f;
+        statsBox.raycastTarget = false;
 
         string timeFormatted = LeaderboardManager.FormatTime(PendingSurvivalTime);
-        string stats = $"ALL {PendingTotalStages} REALMS CLEARED   |   DIFFICULTY: {PendingDifficulty}   |   TIME: {timeFormatted}";
-        CreateUiText("VictoryStats", rt, stats, 32, new Color(0.86f, 0.93f, 1f, 0.95f), new Vector2(0f, -92f), new Vector2(1280f, 60f), useUnicode: false);
+        string stats = $"ALL {PendingTotalStages} REALMS CLEARED   |   DIFFICULTY: {PendingDifficulty.ToString().ToUpper()}   |   TIME: {timeFormatted}";
+        TMP_Text statsText = CreateUiText("VictoryStats", statsBox.rectTransform, stats, 30, PixelModalUIHelper.PaletteCreamWhite, Vector2.zero, new Vector2(1090f, 54f), useUnicode: false);
+        statsText.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(statsText);
 
-        CreateUiText("HeroLineVn", rt, "Người hùng đã đánh bại toàn bộ thế lực hắc ám và mang lại bình minh cho nhân loại.", 28, new Color(1f, 0.95f, 0.84f, 0.9f), new Vector2(0f, -158f), new Vector2(1260f, 54f), useUnicode: true);
+        TMP_Text heroLine = CreateUiText("HeroLineVn", cardRt, "Người hùng đã đánh bại toàn bộ thế lực hắc ám và mang lại bình minh cho nhân loại.", 27, PixelModalUIHelper.PaletteSoftSteel, new Vector2(0f, -128f), new Vector2(1180f, 52f), useUnicode: true);
+        heroLine.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(heroLine);
 
         victoryBannerGroup.SetActive(false);
     }
@@ -595,32 +633,59 @@ public class EndingCutsceneController : MonoBehaviour
         creditsScrollRect.SetParent(rt, false);
         creditsScrollRect.anchorMin = new Vector2(0.5f, 0.5f);
         creditsScrollRect.anchorMax = new Vector2(0.5f, 0.5f);
-        creditsScrollRect.sizeDelta = new Vector2(1280f, 760f);
+        creditsScrollRect.sizeDelta = new Vector2(1120f, 640f);
         creditsScrollRect.anchoredPosition = new Vector2(0f, -520f);
 
-        Image cardBg = CreateUiImage("CreditsCardBackdrop", creditsScrollRect, new Color(0.03f, 0.06f, 0.14f, 0.82f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -35f), new Vector2(1060f, 610f));
+        Image cardBg = CreateUiImage("CreditsCardBackdrop", creditsScrollRect, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(1060f, 596f));
+        cardBg.sprite = PixelModalUIHelper.GetDefaultWindowSprite();
+        cardBg.type = Image.Type.Sliced;
+        cardBg.pixelsPerUnitMultiplier = 1.6f;
         cardBg.raycastTarget = false;
 
-        TMP_Text acHeader = CreateUiText("AfterCreditsHeader", creditsScrollRect, "AFTER CREDITS", 38, new Color(0.45f, 0.92f, 1f, 1f), new Vector2(0f, 222f), new Vector2(960f, 60f), useUnicode: false);
+        RectTransform cardRt = cardBg.rectTransform;
+
+        TMP_Text acHeader = CreateUiText("AfterCreditsHeader", cardRt, "AFTER CREDITS", 34, PixelModalUIHelper.PaletteGoldAccent, new Vector2(0f, 232f), new Vector2(960f, 52f), useUnicode: false);
         acHeader.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(acHeader);
 
-        TMP_Text gameBrand = CreateUiText("CreditGameTitle", creditsScrollRect, "SAVE EARTH", 84, new Color(1f, 0.85f, 0.28f, 1f), new Vector2(0f, 148f), new Vector2(960f, 100f), useUnicode: false);
+        TMP_Text gameBrand = CreateUiText("CreditGameTitle", cardRt, "SAVE EARTH", 76, PixelModalUIHelper.PaletteCreamWhite, new Vector2(0f, 162f), new Vector2(960f, 92f), useUnicode: false);
         gameBrand.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(gameBrand, new Vector2(3f, -3f));
 
-        // Card 1: Người làm game
-        CreateUiText("DevRoleLabel", creditsScrollRect, "NGƯỜI LÀM GAME  /  GAME DEVELOPER", 26, new Color(0.68f, 0.84f, 1f, 0.95f), new Vector2(0f, 52f), new Vector2(960f, 44f), useUnicode: true);
-        TMP_Text devName = CreateUiText("DevNameText", creditsScrollRect, "ĐẶNG QUANG HUY", 54, new Color(1f, 0.96f, 0.62f, 1f), new Vector2(0f, -2f), new Vector2(960f, 76f), useUnicode: true);
+        Image creditBox = CreateUiImage("CreditsSubWindow", cardRt, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(920f, 252f));
+        creditBox.sprite = PixelModalUIHelper.GetSubWindowSprite();
+        creditBox.type = Image.Type.Sliced;
+        creditBox.pixelsPerUnitMultiplier = 1.9f;
+        creditBox.raycastTarget = false;
+
+        RectTransform subRt = creditBox.rectTransform;
+
+        TMP_Text devRole = CreateUiText("DevRoleLabel", subRt, "NGƯỜI LÀM GAME  /  GAME DEVELOPER", 24, PixelModalUIHelper.PaletteSoftSteel, new Vector2(0f, 82f), new Vector2(860f, 38f), useUnicode: true);
+        devRole.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(devRole);
+
+        TMP_Text devName = CreateUiText("DevNameText", subRt, "ĐẶNG QUANG HUY", 50, PixelModalUIHelper.PaletteCreamWhite, new Vector2(0f, 36f), new Vector2(880f, 68f), useUnicode: true);
         devName.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(devName, new Vector2(3f, -3f));
 
-        // Card 2: Giáo viên hướng dẫn
-        CreateUiText("AdvisorRoleLabel", creditsScrollRect, "GIÁO VIÊN HƯỚNG DẪN  /  SUPERVISOR", 26, new Color(0.68f, 0.84f, 1f, 0.95f), new Vector2(0f, -88f), new Vector2(960f, 44f), useUnicode: true);
-        TMP_Text advisorName = CreateUiText("AdvisorNameText", creditsScrollRect, "NGUYỄN MINH ĐỨC", 54, new Color(0.55f, 1f, 0.78f, 1f), new Vector2(0f, -142f), new Vector2(960f, 76f), useUnicode: true);
+        Image divider = CreateUiImage("CreditsDivider", subRt, new Color(0.56f, 0.68f, 0.80f, 0.36f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(820f, 2f));
+        divider.raycastTarget = false;
+
+        TMP_Text advRole = CreateUiText("AdvisorRoleLabel", subRt, "GIÁO VIÊN HƯỚNG DẪN  /  SUPERVISOR", 24, PixelModalUIHelper.PaletteSoftSteel, new Vector2(0f, -38f), new Vector2(860f, 38f), useUnicode: true);
+        advRole.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(advRole);
+
+        TMP_Text advisorName = CreateUiText("AdvisorNameText", subRt, "NGUYỄN MINH ĐỨC", 50, PixelModalUIHelper.PaletteGoldAccent, new Vector2(0f, -84f), new Vector2(880f, 68f), useUnicode: true);
         advisorName.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(advisorName, new Vector2(3f, -3f));
 
-        // Lời cảm ơn & kết thúc
-        TMP_Text thanksVn = CreateUiText("ThanksVn", creditsScrollRect, "Cảm ơn bạn đã chiến đấu và bảo vệ Trái Đất thành công!", 30, new Color(1f, 0.96f, 0.88f, 0.98f), new Vector2(0f, -225f), new Vector2(1020f, 54f), useUnicode: true);
+        TMP_Text thanksVn = CreateUiText("ThanksVn", cardRt, "Cảm ơn bạn đã chiến đấu và bảo vệ Trái Đất thành công!", 28, PixelModalUIHelper.PaletteCreamWhite, new Vector2(0f, -178f), new Vector2(980f, 48f), useUnicode: true);
         thanksVn.fontStyle = FontStyles.Bold;
-        CreateUiText("ThanksEn", creditsScrollRect, $"CLEAR TIME: {LeaderboardManager.FormatTime(PendingSurvivalTime)}  |  THANK YOU FOR PLAYING!", 26, new Color(0.75f, 0.88f, 1f, 0.92f), new Vector2(0f, -275f), new Vector2(1020f, 46f), useUnicode: false);
+        PixelModalUIHelper.ApplyPixelShadow(thanksVn);
+
+        TMP_Text thanksEn = CreateUiText("ThanksEn", cardRt, $"CLEAR TIME: {LeaderboardManager.FormatTime(PendingSurvivalTime)}   |   THANK YOU FOR PLAYING!", 25, PixelModalUIHelper.PaletteSoftSteel, new Vector2(0f, -226f), new Vector2(980f, 42f), useUnicode: false);
+        thanksEn.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(thanksEn);
 
         creditsGroup.SetActive(false);
     }
@@ -633,37 +698,51 @@ public class EndingCutsceneController : MonoBehaviour
         rt.anchorMin = new Vector2(0.5f, 0f);
         rt.anchorMax = new Vector2(0.5f, 0f);
         rt.pivot = new Vector2(0.5f, 0f);
-        rt.anchoredPosition = new Vector2(0f, 26f);
-        rt.sizeDelta = new Vector2(720f, 96f);
+        rt.anchoredPosition = new Vector2(0f, 22f);
+        rt.sizeDelta = new Vector2(760f, 96f);
 
-        CreateButton("PlayAgainButton", rt, "PLAY AGAIN", new Vector2(0.5f, 0.5f), new Vector2(-175f, 0f), new Vector2(280f, 74f), new Color(0.18f, 0.64f, 0.36f, 0.96f), OnPlayAgainPressed);
-        CreateButton("MainMenuButton", rt, "MAIN MENU", new Vector2(0.5f, 0.5f), new Vector2(175f, 0f), new Vector2(280f, 74f), new Color(0.22f, 0.42f, 0.74f, 0.96f), OnMainMenuPressed);
+        CreatePokemonActionButton("PlayAgainButton", rt, "PLAY AGAIN", ProceduralArtHelper.PokemonButtonTone.Primary, new Vector2(0.5f, 0.5f), new Vector2(-180f, 0f), new Vector2(316f, 74f), 30f, useUnicode: false, enableCursor: true, OnPlayAgainPressed);
+        CreatePokemonActionButton("MainMenuButton", rt, "MAIN MENU", ProceduralArtHelper.PokemonButtonTone.Standard, new Vector2(0.5f, 0.5f), new Vector2(180f, 0f), new Vector2(316f, 74f), 30f, useUnicode: false, enableCursor: true, OnMainMenuPressed);
 
         actionPanel.SetActive(false);
     }
 
-    private GameObject CreateButton(string name, Transform parent, string label, Vector2 anchor, Vector2 pos, Vector2 size, Color tint, UnityEngine.Events.UnityAction onClick)
+    private GameObject CreatePokemonActionButton(
+        string name,
+        Transform parent,
+        string label,
+        ProceduralArtHelper.PokemonButtonTone tone,
+        Vector2 anchor,
+        Vector2 pos,
+        Vector2 size,
+        float fontSize,
+        bool useUnicode,
+        bool enableCursor,
+        UnityEngine.Events.UnityAction onClick)
     {
-        GameObject obj = new GameObject(name);
-        RectTransform rt = obj.AddComponent<RectTransform>();
-        rt.SetParent(parent, false);
+        GameObject obj = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        obj.transform.SetParent(parent, false);
+        Button btn = obj.GetComponent<Button>();
+        btn.onClick.AddListener(onClick);
+
+        TMP_FontAsset font = useUnicode && unicodeFont != null ? unicodeFont : pixelFont;
+        PixelModalUIHelper.ConfigurePokemonButton(
+            btn,
+            label,
+            tone,
+            PixelModalUIHelper.PaletteCreamWhite,
+            pos,
+            size,
+            fontSize,
+            font,
+            persistentCursor: false,
+            enableCursor: enableCursor);
+
+        RectTransform rt = obj.GetComponent<RectTransform>();
         rt.anchorMin = anchor;
         rt.anchorMax = anchor;
         rt.pivot = new Vector2(0.5f, 0.5f);
         rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
-
-        Image bg = obj.AddComponent<Image>();
-        bg.sprite = buttonFrameSprite;
-        bg.type = buttonFrameSprite != null ? Image.Type.Sliced : Image.Type.Simple;
-        bg.color = tint;
-
-        Button btn = obj.AddComponent<Button>();
-        btn.targetGraphic = bg;
-        btn.onClick.AddListener(onClick);
-
-        TMP_Text txt = CreateUiText(name + "Label", rt, label, 32, Color.white, Vector2.zero, size - new Vector2(16f, 10f), useUnicode: false);
-        txt.fontStyle = FontStyles.Bold;
         return obj;
     }
 

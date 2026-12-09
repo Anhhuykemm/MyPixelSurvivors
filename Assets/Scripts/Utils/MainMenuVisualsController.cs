@@ -74,7 +74,9 @@ public class MainMenuVisualsController : MonoBehaviour
     private Button continueBtn;
     private Button leaderboardBtn;
     private Button audioBtn;
+    private Button aboutBtn;
     private Button quitBtn;
+    private GameObject aboutPanel;
     private MainMenuModalStyler modalStyler;
     private MainMenuTutorialController tutorialController;
 
@@ -115,6 +117,7 @@ public class MainMenuVisualsController : MonoBehaviour
 
         BuildMenuShowcase(mainCanvas.GetComponent<RectTransform>());
         StyleMainMenuButtons(mainCanvas.GetComponent<RectTransform>());
+        BuildAboutPanel(mainCanvas.GetComponent<RectTransform>(), unicodeFont);
         modalStyler = new MainMenuModalStyler(pixelFont, squareSprite, diskSprite);
         modalStyler.StyleAllModals(mainCanvas.transform);
 
@@ -138,6 +141,23 @@ public class MainMenuVisualsController : MonoBehaviour
         tutorialController?.Show();
     }
 
+    public void OpenAboutPanel()
+    {
+        if (aboutPanel != null)
+        {
+            aboutPanel.transform.SetAsLastSibling();
+            aboutPanel.SetActive(true);
+        }
+    }
+
+    public void CloseAboutPanel()
+    {
+        if (aboutPanel != null && aboutPanel.activeSelf)
+        {
+            aboutPanel.SetActive(false);
+        }
+    }
+
     public void ApplyDifficultySelectionVisual(int selectedIndex)
     {
         modalStyler?.ApplyDifficultySelectionVisual(selectedIndex);
@@ -145,6 +165,10 @@ public class MainMenuVisualsController : MonoBehaviour
 
     private void Update()
     {
+        if (aboutPanel != null && aboutPanel.activeSelf && Input.GetKeyDown(KeyCode.Escape))
+        {
+            CloseAboutPanel();
+        }
         float t = Time.unscaledTime;
 
         // 1. Trái Đất pixel xoay mượt & hai vòng hào quang năng lượng xoay quanh
@@ -255,12 +279,12 @@ public class MainMenuVisualsController : MonoBehaviour
         root.sizeDelta = Vector2.zero;
         root.SetSiblingIndex(0);
 
-        // Nền vũ trụ trầm sâu (alpha ~0.82 để speedline gốc bên dưới lấp lánh nhẹ như tinh vân)
-        CreateUiImage("CosmicBackdrop", root, null, new Color(0.035f, 0.06f, 0.15f, 0.82f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        // Nền vũ trụ trầm đồng bộ tông xanh thép Pokémon
+        CreateUiImage("CosmicBackdrop", root, null, new Color(0.04f, 0.06f, 0.12f, 0.86f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-        // Quầng sáng đường chân trời xanh ngọc & ánh vàng trung tâm
-        CreateUiImage("HorizonGlow", root, diskSprite, new Color(0.14f, 0.56f, 0.86f, 0.24f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -260f), new Vector2(1800f, 760f));
-        CreateUiImage("CenterSolarGlow", root, diskSprite, new Color(1f, 0.78f, 0.26f, 0.16f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 200f), new Vector2(920f, 520f));
+        // Ánh nền tiết chế phía đường chân trời và phía sau logo
+        CreateUiImage("HorizonGlow", root, diskSprite, new Color(0.16f, 0.28f, 0.44f, 0.16f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -260f), new Vector2(1800f, 760f));
+        CreateUiImage("CenterSolarGlow", root, diskSprite, new Color(0.45f, 0.42f, 0.30f, 0.09f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 200f), new Vector2(920f, 520f));
 
         // 50 ngôi sao + 20 đốm sáng năng lượng bay lên
         CreateAtmosphereParticles(root);
@@ -295,9 +319,9 @@ public class MainMenuVisualsController : MonoBehaviour
 
         Color[] sparkPalette =
         {
-            new Color(1f, 0.86f, 0.35f, 0.52f),
-            new Color(0.35f, 0.92f, 1f, 0.48f),
-            new Color(0.48f, 1f, 0.65f, 0.45f)
+            new Color(0.95f, 0.92f, 0.82f, 0.34f),
+            new Color(0.72f, 0.82f, 0.94f, 0.30f),
+            new Color(0.88f, 0.80f, 0.54f, 0.28f)
         };
 
         for (int i = 0; i < 22; i++)
@@ -318,13 +342,13 @@ public class MainMenuVisualsController : MonoBehaviour
 
     private void BuildEarthCenterpiece(RectTransform root)
     {
-        Image aura = CreateUiImage("EarthBackdropGlow", root, diskSprite, new Color(0.22f, 0.82f, 1f, 0.34f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 188f), new Vector2(560f, 560f));
+        Image aura = CreateUiImage("EarthBackdropGlow", root, diskSprite, new Color(0.24f, 0.38f, 0.56f, 0.18f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 188f), new Vector2(540f, 540f));
         aura.raycastTarget = false;
 
-        earthRingOuter = CreateUiImage("EarthOrbitOuter", root, ringSprite, new Color(0.38f, 0.92f, 1f, 0.28f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 188f), new Vector2(465f, 465f)).rectTransform;
-        earthRingInner = CreateUiImage("EarthOrbitInner", root, ringSprite, new Color(1f, 0.84f, 0.32f, 0.22f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 188f), new Vector2(405f, 405f)).rectTransform;
+        earthRingOuter = CreateUiImage("EarthOrbitOuter", root, ringSprite, new Color(0.56f, 0.68f, 0.82f, 0.16f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 188f), new Vector2(465f, 465f)).rectTransform;
+        earthRingInner = CreateUiImage("EarthOrbitInner", root, ringSprite, new Color(0.84f, 0.76f, 0.48f, 0.14f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 188f), new Vector2(405f, 405f)).rectTransform;
 
-        earthImage = CreateUiImage("PixelEarth", root, earthFrames[0], new Color(1f, 1f, 1f, 0.92f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 188f), new Vector2(335f, 335f));
+        earthImage = CreateUiImage("PixelEarth", root, earthFrames[0], new Color(1f, 1f, 1f, 0.94f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 188f), new Vector2(335f, 335f));
         earthRect = earthImage.rectTransform;
     }
 
@@ -336,16 +360,15 @@ public class MainMenuVisualsController : MonoBehaviour
         heroGroupRect.anchoredPosition = new Vector2(-655f, -72f);
         heroGroupRect.sizeDelta = new Vector2(360f, 360f);
 
-        CreateUiImage("HeroAura", heroGroupRect, diskSprite, new Color(0.28f, 0.95f, 0.65f, 0.30f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -15f), new Vector2(340f, 340f));
-        CreateUiImage("HeroRing", heroGroupRect, ringSprite, new Color(0.45f, 1f, 0.72f, 0.34f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -108f), new Vector2(210f, 70f));
-        CreateUiImage("HeroShadow", heroGroupRect, diskSprite, new Color(0f, 0f, 0f, 0.55f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -108f), new Vector2(150f, 52f));
+        CreateUiImage("HeroShadow", heroGroupRect, diskSprite, new Color(0f, 0f, 0f, 0.50f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -108f), new Vector2(150f, 48f));
 
         Sprite initialHero = (heroWalkFrames != null && heroWalkFrames.Length > 0) ? heroWalkFrames[0] : squareSprite;
         heroImage = CreateUiImage("HeroSprite", heroGroupRect, initialHero, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(215f, 215f));
         heroImage.preserveAspect = true;
 
-        TMP_Text heroBadge = CreateUiText("HeroLabel", heroGroupRect, "EARTH CHAMPION", 24, new Color(0.58f, 1f, 0.76f, 0.95f), new Vector2(0f, -162f), new Vector2(280f, 40f), useUnicode: false);
+        TMP_Text heroBadge = CreateUiText("HeroLabel", heroGroupRect, "EARTH CHAMPION", 25, PixelModalUIHelper.PaletteCreamWhite, new Vector2(0f, -162f), new Vector2(290f, 40f), useUnicode: false);
         heroBadge.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(heroBadge);
     }
 
     private void BuildBossTrioShowcase(RectTransform root)
@@ -356,26 +379,25 @@ public class MainMenuVisualsController : MonoBehaviour
         br.anchoredPosition = new Vector2(655f, -52f);
         br.sizeDelta = new Vector2(440f, 420f);
 
-        CreateUiImage("ThreatAura", br, diskSprite, new Color(0.95f, 0.24f, 0.42f, 0.25f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(450f, 450f));
-
         if (boss1Sprite != null)
         {
-            boss1Rect = CreateBossCardSprite("Boss1Preview", br, boss1Sprite, new Color(0.28f, 0.85f, 1f, 0.35f), new Vector2(-115f, -95f), new Vector2(150f, 150f), flipX: false);
+            boss1Rect = CreateBossCardSprite("Boss1Preview", br, boss1Sprite, new Color(0f, 0f, 0f, 0.36f), new Vector2(-115f, -95f), new Vector2(150f, 150f), flipX: false);
         }
         if (gardevoirSprite != null)
         {
-            boss2Rect = CreateBossCardSprite("Boss2Preview", br, gardevoirSprite, new Color(0.78f, 0.38f, 1f, 0.38f), new Vector2(115f, -75f), new Vector2(165f, 165f), flipX: true);
+            boss2Rect = CreateBossCardSprite("Boss2Preview", br, gardevoirSprite, new Color(0f, 0f, 0f, 0.36f), new Vector2(115f, -75f), new Vector2(165f, 165f), flipX: true);
         }
         if (blazikenSprite != null)
         {
-            boss3Rect = CreateBossCardSprite("Boss3Preview", br, blazikenSprite, new Color(1f, 0.46f, 0.14f, 0.42f), new Vector2(5f, 88f), new Vector2(215f, 215f), flipX: true);
+            boss3Rect = CreateBossCardSprite("Boss3Preview", br, blazikenSprite, new Color(0f, 0f, 0f, 0.36f), new Vector2(5f, 88f), new Vector2(215f, 215f), flipX: true);
         }
 
-        TMP_Text bossBadge = CreateUiText("BossLabel", br, "THREE GUARDIANS", 24, new Color(1f, 0.58f, 0.56f, 0.95f), new Vector2(0f, -198f), new Vector2(300f, 40f), useUnicode: false);
+        TMP_Text bossBadge = CreateUiText("BossLabel", br, "THREE GUARDIANS", 25, PixelModalUIHelper.PaletteCreamWhite, new Vector2(0f, -198f), new Vector2(310f, 40f), useUnicode: false);
         bossBadge.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(bossBadge);
     }
 
-    private RectTransform CreateBossCardSprite(string name, RectTransform parent, Sprite sprite, Color glowColor, Vector2 pos, Vector2 size, bool flipX)
+    private RectTransform CreateBossCardSprite(string name, RectTransform parent, Sprite sprite, Color shadowColor, Vector2 pos, Vector2 size, bool flipX)
     {
         GameObject obj = new GameObject(name);
         RectTransform rt = obj.AddComponent<RectTransform>();
@@ -383,7 +405,7 @@ public class MainMenuVisualsController : MonoBehaviour
         rt.anchoredPosition = pos;
         rt.sizeDelta = size;
 
-        CreateUiImage(name + "Glow", rt, diskSprite, glowColor, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size * 1.35f);
+        CreateUiImage(name + "Shadow", rt, diskSprite, shadowColor, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -size.y * 0.42f), new Vector2(size.x * 0.7f, size.y * 0.22f));
         Image img = CreateUiImage(name + "Sprite", rt, sprite, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size);
         img.preserveAspect = true;
         if (flipX)
@@ -395,46 +417,27 @@ public class MainMenuVisualsController : MonoBehaviour
 
     private void BuildControlDockAndBadges(RectTransform root)
     {
-        // Thanh Tagline dưới chữ SAVE EARTH
-        Image tagBg = CreateUiImage("TaglinePill", root, cardSprite, new Color(0.06f, 0.14f, 0.28f, 0.85f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 18f), new Vector2(720f, 44f));
+        // Bảng phụ Pokémon dưới chữ SAVE EARTH
+        Image tagBg = CreateUiImage("TaglinePill", root, PixelModalUIHelper.GetSubWindowSprite(), Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 18f), new Vector2(736f, 56f));
         tagBg.type = Image.Type.Sliced;
-        TMP_Text tagText = CreateUiText("TaglineText", root, "DEFEND PLANET EARTH  -  SURVIVE ALL THREE REALMS", 24, new Color(0.84f, 0.95f, 1f, 0.98f), new Vector2(0f, 18f), new Vector2(700f, 40f), useUnicode: false);
-        tagText.fontStyle = FontStyles.Bold;
+        tagBg.pixelsPerUnitMultiplier = 2.2f;
 
-        // Khung dock tối bo viền pixel đỡ 5 nút Menu cân đối ở chính giữa (độ đục cao để tia nền không cắt qua chữ)
+        TMP_Text tagText = CreateUiText("TaglineText", root, "DEFEND PLANET EARTH  -  SURVIVE ALL THREE REALMS", 24, PixelModalUIHelper.PaletteCreamWhite, new Vector2(0f, 18f), new Vector2(704f, 40f), useUnicode: false);
+        tagText.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(tagText);
+
+        // Khung cửa sổ Pokémon GBA đỡ lưới nút 2x3 cân đối ở chính giữa màn hình chính
         Image dockBg = CreateUiImage(
             "MenuControlDock",
             root,
-            ProceduralArtHelper.CreatePixelCardSprite(
-                40,
-                40,
-                3,
-                new Color(0.45f, 0.88f, 1f, 0.92f),
-                new Color(0.04f, 0.08f, 0.19f, 0.96f),
-                bevelTop: true),
+            PixelModalUIHelper.GetDefaultWindowSprite(),
             Color.white,
             new Vector2(0.5f, 0.5f),
             new Vector2(0.5f, 0.5f),
-            new Vector2(0f, -200f),
-            new Vector2(680f, 326f));
+            new Vector2(0f, -210f),
+            new Vector2(692f, 344f));
         dockBg.type = Image.Type.Sliced;
-        dockBg.pixelsPerUnitMultiplier = 1.4f;
-
-        Image dockAccent = CreateUiImage("DockTopAccent", dockBg.rectTransform, squareSprite, new Color(0.38f, 0.90f, 1f, 0.88f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -6f), new Vector2(-28f, 4f));
-        dockAccent.raycastTarget = false;
-
-        Color goldCorner = new Color(1f, 0.84f, 0.34f, 0.92f);
-        CreateUiImage("DockCornerTL", dockBg.rectTransform, squareSprite, goldCorner, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -12f), new Vector2(8f, 8f));
-        CreateUiImage("DockCornerTR", dockBg.rectTransform, squareSprite, goldCorner, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-12f, -12f), new Vector2(8f, 8f));
-        CreateUiImage("DockCornerBL", dockBg.rectTransform, squareSprite, goldCorner, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(12f, 12f), new Vector2(8f, 8f));
-        CreateUiImage("DockCornerBR", dockBg.rectTransform, squareSprite, goldCorner, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-12f, 12f), new Vector2(8f, 8f));
-
-        // Footer nhỏ tri ân tác giả ở đáy màn hình
-        Image footBg = CreateUiImage("FooterBadge", root, cardSprite, new Color(0.04f, 0.07f, 0.15f, 0.78f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(780f, 38f));
-        footBg.type = Image.Type.Sliced;
-        TMP_Text footText = CreateUiText("FooterText", footBg.rectTransform, "Save Earth   •   Phát triển: Đặng Quang Huy   •   GVHD: Nguyễn Minh Đức", 21, new Color(0.78f, 0.88f, 1f, 0.92f), Vector2.zero, new Vector2(760f, 34f), useUnicode: true);
-        footText.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-        footText.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        dockBg.pixelsPerUnitMultiplier = 1.6f;
     }
 
     private void StyleMainMenuButtons(RectTransform canvasRoot)
@@ -447,15 +450,36 @@ public class MainMenuVisualsController : MonoBehaviour
         audioBtn = FindCanvasButton(canvasRoot, "Audio Button");
         quitBtn = FindCanvasButton(canvasRoot, "Quit Game");
 
+        if (aboutBtn == null)
+        {
+            Transform existingAbout = canvasRoot.Find("About Button");
+            if (existingAbout != null)
+            {
+                aboutBtn = existingAbout.GetComponent<Button>();
+            }
+            else if (audioBtn != null)
+            {
+                GameObject aboutObj = Instantiate(audioBtn.gameObject, canvasRoot);
+                aboutObj.name = "About Button";
+                aboutObj.transform.SetSiblingIndex(audioBtn.transform.GetSiblingIndex() + 1);
+                aboutBtn = aboutObj.GetComponent<Button>();
+                aboutBtn.onClick = new Button.ButtonClickedEvent();
+                aboutBtn.onClick.AddListener(OpenAboutPanel);
+            }
+        }
+
+        // Bố cục lưới Pokémon 2 cột x 3 hàng:
+        // Hàng 1: START GAME | CONTINUE
+        // Hàng 2: LEADERBOARD | AUDIO
+        // Hàng 3: ABOUT | QUIT GAME
         ApplyBeveledButtonLook(
             startBtn,
             "START GAME",
-            new Color(0.34f, 0.23f, 0.05f, 1f),
-            new Color(1f, 0.84f, 0.30f, 1f),
-            new Color(1f, 0.96f, 0.84f, 1f),
-            new Vector2(-154f, -108f),
-            new Vector2(284f, 68f),
-            24f,
+            ProceduralArtHelper.PokemonButtonTone.Primary,
+            PixelModalUIHelper.PaletteCreamWhite,
+            new Vector2(-160f, -114f),
+            new Vector2(300f, 76f),
+            28f,
             enableAutoSize: false);
 
         ApplyContinueButtonStyle(RunSaveManager.TryLoad(out _));
@@ -463,34 +487,41 @@ public class MainMenuVisualsController : MonoBehaviour
         ApplyBeveledButtonLook(
             leaderboardBtn,
             "LEADERBOARD",
-            new Color(0.06f, 0.21f, 0.35f, 1f),
-            new Color(0.36f, 0.88f, 1f, 1f),
-            new Color(0.89f, 0.97f, 1f, 1f),
-            new Vector2(-154f, -198f),
-            new Vector2(284f, 64f),
-            22f,
+            ProceduralArtHelper.PokemonButtonTone.Standard,
+            PixelModalUIHelper.PaletteCreamWhite,
+            new Vector2(-160f, -210f),
+            new Vector2(300f, 76f),
+            25f,
             enableAutoSize: false);
 
         ApplyBeveledButtonLook(
             audioBtn,
             "AUDIO",
-            new Color(0.19f, 0.11f, 0.33f, 1f),
-            new Color(0.74f, 0.56f, 1f, 1f),
-            new Color(0.94f, 0.90f, 1f, 1f),
-            new Vector2(154f, -198f),
-            new Vector2(284f, 64f),
-            24f,
+            ProceduralArtHelper.PokemonButtonTone.Standard,
+            PixelModalUIHelper.PaletteCreamWhite,
+            new Vector2(160f, -210f),
+            new Vector2(300f, 76f),
+            28f,
+            enableAutoSize: false);
+
+        ApplyBeveledButtonLook(
+            aboutBtn,
+            "ABOUT",
+            ProceduralArtHelper.PokemonButtonTone.Standard,
+            PixelModalUIHelper.PaletteCreamWhite,
+            new Vector2(-160f, -306f),
+            new Vector2(300f, 76f),
+            28f,
             enableAutoSize: false);
 
         ApplyBeveledButtonLook(
             quitBtn,
             "QUIT GAME",
-            new Color(0.28f, 0.08f, 0.12f, 1f),
-            new Color(1f, 0.44f, 0.50f, 1f),
-            new Color(1f, 0.91f, 0.93f, 1f),
-            new Vector2(0f, -288f),
-            new Vector2(284f, 60f),
-            23f,
+            ProceduralArtHelper.PokemonButtonTone.MutedDanger,
+            PixelModalUIHelper.PaletteCreamWhite,
+            new Vector2(160f, -306f),
+            new Vector2(300f, 76f),
+            26f,
             enableAutoSize: false);
     }
 
@@ -502,40 +533,152 @@ public class MainMenuVisualsController : MonoBehaviour
         }
         if (continueBtn == null) return;
 
-        Color fillColor = hasSave ? new Color(0.08f, 0.35f, 0.23f, 1f) : new Color(0.08f, 0.11f, 0.17f, 0.94f);
-        Color borderColor = hasSave ? new Color(0.36f, 0.98f, 0.68f, 1f) : new Color(0.36f, 0.42f, 0.52f, 0.68f);
-        Color textColor = hasSave ? new Color(0.91f, 1f, 0.95f, 1f) : new Color(0.56f, 0.62f, 0.72f, 0.78f);
+        ProceduralArtHelper.PokemonButtonTone tone = hasSave
+            ? ProceduralArtHelper.PokemonButtonTone.Primary
+            : ProceduralArtHelper.PokemonButtonTone.Disabled;
+        Color textColor = hasSave
+            ? PixelModalUIHelper.PaletteCreamWhite
+            : new Color(0.60f, 0.66f, 0.74f, 0.82f);
 
         ApplyBeveledButtonLook(
             continueBtn,
             null,
-            fillColor,
-            borderColor,
+            tone,
             textColor,
-            new Vector2(154f, -108f),
-            new Vector2(284f, 68f),
-            hasSave ? 20f : 23f,
+            new Vector2(160f, -114f),
+            new Vector2(300f, 76f),
+            hasSave ? 22f : 27f,
             enableAutoSize: hasSave,
-            minAutoSize: 13f,
-            maxAutoSize: 21f);
+            minAutoSize: 16f,
+            maxAutoSize: 23f);
+    }
+
+    private void BuildAboutPanel(RectTransform canvasRoot, TMP_FontAsset unicodeFont)
+    {
+        if (canvasRoot == null || aboutPanel != null) return;
+
+        aboutPanel = new GameObject("About Panel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        aboutPanel.transform.SetParent(canvasRoot, false);
+        RectTransform rootRt = aboutPanel.GetComponent<RectTransform>();
+        Image backdrop = aboutPanel.GetComponent<Image>();
+        Color backdropColor = new Color(0.02f, 0.04f, 0.09f, 0.84f);
+        PixelModalUIHelper.ConfigureFullScreenBackdrop(rootRt, backdrop, squareSprite, backdropColor);
+
+        // Nút nền tách riêng làm con đầu tiên để bấm ra ngoài mới đóng, không đóng nhầm khi bấm vào khung thẻ
+        GameObject catcherObj = new GameObject("BackdropClickCatcher", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        catcherObj.transform.SetParent(rootRt, false);
+        RectTransform catcherRt = catcherObj.GetComponent<RectTransform>();
+        catcherRt.anchorMin = Vector2.zero;
+        catcherRt.anchorMax = Vector2.one;
+        catcherRt.sizeDelta = Vector2.zero;
+        catcherObj.GetComponent<Image>().color = Color.clear;
+        Button backdropBtn = catcherObj.GetComponent<Button>();
+        backdropBtn.transition = Selectable.Transition.None;
+        backdropBtn.onClick.AddListener(CloseAboutPanel);
+
+        PixelModalUIHelper.ModalFrameRefs frame = PixelModalUIHelper.CreatePokemonModalCard(
+            rootRt,
+            "AboutDialog",
+            new Vector2(740f, 430f));
+
+        PixelModalUIHelper.ModalPopInAnimator popIn = aboutPanel.AddComponent<PixelModalUIHelper.ModalPopInAnimator>();
+        popIn.Configure(frame.CardRect, frame.CanvasGroup, backdrop, backdropColor);
+
+        TMP_FontAsset uFont = unicodeFont != null ? unicodeFont : RuntimeFontHelper.GetUnicodeTmpFont(unicodeSourceFont);
+
+        TMP_Text title = PixelModalUIHelper.CreateText(
+            "AboutTitle",
+            frame.CardRect,
+            "VỀ CHÚNG TÔI",
+            52f,
+            PixelModalUIHelper.PaletteCreamWhite,
+            new Vector2(0f, 146f),
+            new Vector2(640f, 68f),
+            uFont,
+            uFont != null ? uFont.material : null);
+        title.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(title, new Vector2(3f, -3f));
+
+        Image infoBox = PixelModalUIHelper.CreateImage(
+            "AboutInfoWindow",
+            frame.CardRect,
+            PixelModalUIHelper.GetSubWindowSprite(),
+            Color.white,
+            new Vector2(0f, 12f),
+            new Vector2(636f, 176f));
+        infoBox.type = Image.Type.Sliced;
+        infoBox.pixelsPerUnitMultiplier = 1.6f;
+        infoBox.raycastTarget = false;
+
+        TMP_Text gameTitle = PixelModalUIHelper.CreateText(
+            "AboutGameName",
+            infoBox.rectTransform,
+            "SAVE EARTH",
+            32f,
+            PixelModalUIHelper.PaletteGoldAccent,
+            new Vector2(0f, 46f),
+            new Vector2(580f, 44f),
+            pixelFont,
+            pixelFont != null ? pixelFont.material : null);
+        gameTitle.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(gameTitle);
+
+        TMP_Text devRole = PixelModalUIHelper.CreateText(
+            "AboutDeveloper",
+            infoBox.rectTransform,
+            "Tác giả: Đặng Quang Huy",
+            32f,
+            PixelModalUIHelper.PaletteCreamWhite,
+            new Vector2(0f, -6f),
+            new Vector2(590f, 46f),
+            uFont,
+            uFont != null ? uFont.material : null);
+        devRole.fontStyle = FontStyles.Bold;
+        PixelModalUIHelper.ApplyPixelShadow(devRole);
+
+        TMP_Text genreNote = PixelModalUIHelper.CreateText(
+            "AboutGenre",
+            infoBox.rectTransform,
+            "Game sinh tồn hành động pixel-art",
+            22f,
+            PixelModalUIHelper.PaletteSoftSteel,
+            new Vector2(0f, -50f),
+            new Vector2(580f, 34f),
+            uFont,
+            uFont != null ? uFont.material : null);
+
+        GameObject closeObj = new GameObject("CloseButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        closeObj.transform.SetParent(frame.CardRect, false);
+        Button closeBtn = closeObj.GetComponent<Button>();
+        closeBtn.onClick.AddListener(CloseAboutPanel);
+        PixelModalUIHelper.ConfigurePokemonButton(
+            closeBtn,
+            "ĐÓNG",
+            ProceduralArtHelper.PokemonButtonTone.Primary,
+            PixelModalUIHelper.PaletteCreamWhite,
+            new Vector2(0f, -140f),
+            new Vector2(280f, 68f),
+            28f,
+            uFont);
+
+        aboutPanel.SetActive(false);
     }
 
     private static void ApplyBeveledButtonLook(
         Button btn,
         string overrideLabel,
-        Color fillColor,
-        Color borderColor,
+        ProceduralArtHelper.PokemonButtonTone tone,
         Color textColor,
         Vector2 pos,
         Vector2 size,
         float fontSize,
         bool enableAutoSize,
         float minAutoSize = 14f,
-        float maxAutoSize = 24f)
+        float maxAutoSize = 26f)
     {
         if (btn == null) return;
 
-        PixelModalUIHelper.ConfigureActionButton(btn, overrideLabel, fillColor, borderColor, textColor, pos, size, fontSize);
+        PixelModalUIHelper.ConfigurePokemonButton(btn, overrideLabel, tone, textColor, pos, size, fontSize);
 
         TMP_Text label = btn.GetComponentInChildren<TMP_Text>(true);
         if (label != null)
@@ -546,7 +689,6 @@ public class MainMenuVisualsController : MonoBehaviour
             label.fontSize = fontSize;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.overflowMode = TextOverflowModes.Ellipsis;
-            label.margin = new Vector4(16f, 6f, 16f, 6f);
         }
     }
 
