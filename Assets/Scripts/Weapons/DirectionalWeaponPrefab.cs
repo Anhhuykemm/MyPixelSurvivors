@@ -9,7 +9,12 @@ public class DirectionalWeaponPrefab : MonoBehaviour
 
     void Start()
     {   
-        weapon = GameObject.Find("Directional Weapon").GetComponent<DirectionalWeapon>();
+        weapon = GetComponentInParent<DirectionalWeapon>();
+        if (weapon == null)
+        {
+            GameObject weaponObj = GameObject.Find("Directional Weapon");
+            if (weaponObj != null) weapon = weaponObj.GetComponent<DirectionalWeapon>();
+        }
         direction = PlayerController.Instance.lastMoveDirection;
         duration = weapon.stats[weapon.weaponLevel].duration;
         rb = GetComponent<Rigidbody2D>();
@@ -35,8 +40,11 @@ public class DirectionalWeaponPrefab : MonoBehaviour
     private void OnCollisionEnter2D(Collision2D collision){
         if (collision.gameObject.CompareTag("Enemy")){
             Enemy enemy = collision.gameObject.GetComponent<Enemy>();
-            enemy.TakeDamage(weapon.stats[weapon.weaponLevel].damage);
-            AudioController.Instance.PlaySound(AudioController.Instance.directionalWeaponHit);
+            if (enemy != null && weapon != null)
+            {
+                enemy.TakeDamage(weapon.GetEffectiveDamage());
+                AudioController.Instance?.PlaySound(AudioController.Instance.directionalWeaponHit);
+            }
         }
     }
 }

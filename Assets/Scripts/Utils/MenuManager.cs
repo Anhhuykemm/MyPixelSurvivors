@@ -75,9 +75,6 @@ public class MenuManager : MonoBehaviour
     }
 
     public void NewGame(){
-        if (RunSaveManager.TryLoad(out RunSaveData abandonedRun) && abandonedRun.gameTime > 0f){
-            LeaderboardManager.RecordTime(abandonedRun.gameTime, (GameDifficulty)abandonedRun.difficulty);
-        }
         MapSelectionManager.SelectedMapIndex = 0;
         RunSaveManager.ClearSave();
         LoadingController.RequestGameplayLoading("Game", 2.5f);

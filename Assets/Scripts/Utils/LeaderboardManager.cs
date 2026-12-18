@@ -4,6 +4,7 @@ using UnityEngine;
 public static class LeaderboardManager
 {
     public const int MaxEntriesPerDifficulty = 5;
+    private const string VictoryOnlyMigrationKey = "Leaderboard_VictoryOnly_V1";
 
     private static string GetCountKey(GameDifficulty difficulty)
     {
@@ -16,23 +17,44 @@ public static class LeaderboardManager
     }
 
     /// <summary>
-    /// Lưu thời gian sống sót mới vào bảng xếp hạng của độ khó đang chọn.
+    /// Xóa dữ liệu xếp hạng cũ (từng lưu cả lượt thua) một lần duy nhất khi chuyển sang chế độ chỉ tính chiến thắng.
     /// </summary>
-    public static void RecordTime(float survivalTime)
+    private static void EnsureVictoryLeaderboardMigrated()
     {
-        RecordTime(survivalTime, MapSelectionManager.SelectedDifficulty);
+        if (PlayerPrefs.GetInt(VictoryOnlyMigrationKey, 0) == 1) return;
+
+        foreach (GameDifficulty difficulty in System.Enum.GetValues(typeof(GameDifficulty)))
+        {
+            for (int i = 0; i < MaxEntriesPerDifficulty; i++)
+            {
+                PlayerPrefs.DeleteKey(GetEntryKey(difficulty, i));
+            }
+            PlayerPrefs.DeleteKey(GetCountKey(difficulty));
+        }
+
+        PlayerPrefs.SetInt(VictoryOnlyMigrationKey, 1);
+        PlayerPrefs.Save();
     }
 
     /// <summary>
-    /// Lưu thời gian sống sót mới vào bảng xếp hạng theo từng độ khó (giữ top 5 cao nhất, dài nhất đứng #1).
+    /// Lưu thời gian hoàn thành khi chiến thắng vào bảng xếp hạng của độ khó đang chọn.
     /// </summary>
-    public static void RecordTime(float survivalTime, GameDifficulty difficulty)
+    public static void RecordTime(float completionTime)
     {
-        if (survivalTime <= 0f) return;
+        RecordTime(completionTime, MapSelectionManager.SelectedDifficulty);
+    }
+
+    /// <summary>
+    /// Lưu thời gian hoàn thành khi chiến thắng theo từng độ khó (giữ top 5 nhanh nhất, nhỏ nhất đứng #1).
+    /// </summary>
+    public static void RecordTime(float completionTime, GameDifficulty difficulty)
+    {
+        EnsureVictoryLeaderboardMigrated();
+        if (completionTime <= 0f) return;
 
         List<float> times = GetTopTimes(difficulty);
-        times.Add(survivalTime);
-        times.Sort((a, b) => b.CompareTo(a));
+        times.Add(completionTime);
+        times.Sort((a, b) => a.CompareTo(b));
 
         if (times.Count > MaxEntriesPerDifficulty)
         {
@@ -48,7 +70,7 @@ public static class LeaderboardManager
     }
 
     /// <summary>
-    /// Lấy danh sách tối đa 5 thời gian chơi cao nhất của độ khó đang chọn.
+    /// Lấy danh sách tối đa 5 thời gian chiến thắng nhanh nhất của độ khó đang chọn.
     /// </summary>
     public static List<float> GetTopTimes()
     {
@@ -56,10 +78,11 @@ public static class LeaderboardManager
     }
 
     /// <summary>
-    /// Lấy danh sách tối đa 5 thời gian chơi cao nhất theo từng độ khó (giảm dần).
+    /// Lấy danh sách tối đa 5 thời gian chiến thắng nhanh nhất theo từng độ khó (tăng dần: nhanh nhất #1).
     /// </summary>
     public static List<float> GetTopTimes(GameDifficulty difficulty)
     {
+        EnsureVictoryLeaderboardMigrated();
         int count = Mathf.Clamp(PlayerPrefs.GetInt(GetCountKey(difficulty), 0), 0, MaxEntriesPerDifficulty);
         List<float> times = new List<float>(count);
 
@@ -72,7 +95,7 @@ public static class LeaderboardManager
             }
         }
 
-        times.Sort((a, b) => b.CompareTo(a));
+        times.Sort((a, b) => a.CompareTo(b));
         return times;
     }
 

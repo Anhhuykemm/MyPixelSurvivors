@@ -300,7 +300,7 @@ public class GameOverVisualsController : MonoBehaviour
                     var top = LeaderboardManager.GetTopTimes(MapSelectionManager.SelectedDifficulty);
                     if (top.Count > 0) best = top[0];
                 }
-                recordBadgeText.text = best > 0f ? $"BEST: {LeaderboardManager.FormatTime(best)}" : "";
+                recordBadgeText.text = best > 0f ? $"BEST WIN: {LeaderboardManager.FormatTime(best)}" : "";
                 recordBadgeText.color = PixelModalUIHelper.PaletteSoftSteel;
             }
         }

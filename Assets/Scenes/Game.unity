@@ -4880,52 +4880,52 @@ MonoBehaviour:
     range: 1
     speed: 6
     amount: 4
-    description: 5 balls
+    description: +1 Damage (Max 4 balls)
   - cooldown: 0.9
     duration: 4
-    damage: 4
+    damage: 5
     range: 1
     speed: 6
-    amount: 5
-    description: 6 balls
+    amount: 4
+    description: +1 Damage
   - cooldown: 0.9
     duration: 4
-    damage: 4
+    damage: 6
     range: 1
     speed: 6
-    amount: 6
-    description: 7 balls
+    amount: 4
+    description: +1 Damage
   - cooldown: 0.9
     duration: 4
-    damage: 4
+    damage: 7
     range: 1
     speed: 6
-    amount: 7
-    description: 8 balls
+    amount: 4
+    description: +1 Damage
   - cooldown: 0.9
     duration: 4
-    damage: 4
+    damage: 8
     range: 1
     speed: 6
-    amount: 8
-    description: Faster throwing
+    amount: 4
+    description: Faster throwing +1 DMG
   - cooldown: 0.8
     duration: 5
-    damage: 4
+    damage: 9
     range: 1
     speed: 6
-    amount: 8
-    description: Stronger throwing
+    amount: 4
+    description: Stronger throwing +1 DMG
   - cooldown: 0.8
     duration: 5
-    damage: 4
+    damage: 10
     range: 1
     speed: 8
-    amount: 8
-    description: Ball BARRAGE !!!
+    amount: 4
+    description: FINAL Barrage +2 DMG
   - cooldown: 0.2
     duration: 5
-    damage: 4
+    damage: 12
     range: 1
     speed: 9
     amount: 4
